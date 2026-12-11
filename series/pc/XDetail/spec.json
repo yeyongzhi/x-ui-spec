@@ -1,0 +1,131 @@
+{
+  "name": "XDetail",
+  "series": "pc",
+  "tier": "P1",
+  "description": "键值对详情展示，按栅格排列字段，支持文本/自定义插槽/图片缩略图/附件预览四类字段",
+  "reference": "FrontCore/src/components/ui/XDetail",
+  "props": [
+    {
+      "name": "fields",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": [],
+      "required": false,
+      "semantic": "字段配置列表，结构见 defaults.fieldShape（label/key/span/type/formatter）"
+    },
+    {
+      "name": "data",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "semantic": "详情数据对象，属性名与 field.key 对应"
+    },
+    {
+      "name": "labelPlacement",
+      "type": "enum",
+      "values": ["top", "left"],
+      "default": "left",
+      "required": false,
+      "semantic": "标签位置：left 在值左侧（自动补全角冒号），top 在值上方（标签用提示色）"
+    },
+    {
+      "name": "column",
+      "type": "number",
+      "default": "$undefined",
+      "required": false,
+      "semantic": "快捷列数：每行显示几列，自动换算每字段栅格跨度（24 ÷ column 向下取整，最小 1）；field.span 显式声明优先"
+    },
+    {
+      "name": "size",
+      "type": "enum",
+      "values": ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"],
+      "default": "base",
+      "required": false,
+      "semantic": "详情字号阶梯，统一作用于标签、值和插槽内容；与 XText 共用八级刻度"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层栅格组件属性（cols、xGap、yGap、响应式断点等）"
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "{field.key}",
+      "semantic": "动态具名插槽：type='slot' 的字段以 field.key 为插槽名",
+      "scopedProps": ["field", "value"],
+      "reactEquivalent": "按 field.key 映射的渲染函数，参数 { field, value }"
+    }
+  ],
+  "behaviors": [
+    "底层为 24 列栅格，内置默认横向/纵向间距各 10px；XProps 与内置默认合并后透传，XProps 同名字段优先级最高",
+    "每字段按「field.span > 类型默认（image/file 为 24）> column 换算 > 6」确定跨度",
+    "labelPlacement='left'：标签与值同行，标签不压缩不折行（空间不足时值优先换行），标签后自动补全角冒号「：」；值可断行（break-all）",
+    "labelPlacement='top'：标签在值上方，标签使用提示色（弱化辅助色），纵向间距 4px",
+    "label 为空字符串时仅渲染值内容",
+    "文本字段：值经 formatter（如有）处理后展示；null/undefined/空字符串显示 '-'；0、false 保持原值；formatter 仅作用于文本字段",
+    "图片字段：按图片值契约归一化后渲染 80×80px 缩略图，同一行横向排列（间距 16px），超出宽度横向滚动；缩略图带圆角主题边框，悬停边框变主题主色，点击放大预览（多图同组可切换）；无有效地址显示 '-'",
+    "附件字段：按附件值契约归一化后交给附件预览组件渲染，每行 4 个文件条目；条目含类型图标、文件名与「查看/下载」操作；无有效文件显示 '-'",
+    "插槽字段：渲染对应具名插槽，作用域 value 为原始值（不经 formatter、不做空值降级）",
+    "size 字号类作用于栅格根节点，标签与值经文本组件同阶梯渲染，插槽内容继承字号"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；fields/data/文件对象的数据结构为跨库一致契约（显式例外，各实现负责映射）",
+    "P1 核心能力（必须保证）：fields+data 文本字段渲染、空值 '-' 降级、labelPlacement 两种布局、column/span 栅格换算、label 空串隐藏、formatter 回显、动态插槽字段（field/value 作用域）、size 字号",
+    "P1 可降级能力（缺失必须显式报告）：图片字段（缩略图、组内放大预览、横向滚动）、附件字段（类型识别、内置预览弹窗、带登录态下载、skipAuth），依赖实现的图片预览/文件预览组件及第三方文档渲染器",
+    "附件预览的文件类型支持范围（图片/PDF/Word/Excel/视频/文本）由附件预览组件契约定义，不在本契约重复承诺；不支持的类型禁查看可下载",
+    "组件不发起详情数据请求，data 由使用者提供"
+  ],
+  "defaults": {
+    "baseProps": { "cols": 24, "xGap": 10, "yGap": 10 },
+    "gridCols": 24,
+    "defaultSpan": 6,
+    "mediaSpan": 24,
+    "emptyValueText": "-",
+    "imageThumbSize": 80,
+    "fileColumns": 4,
+    "fieldShape": {
+      "label": "string（必填；空串不渲染标签）",
+      "key": "string（必填；对应 data 属性名，slot 类型时兼作插槽名）",
+      "span": "number（可选；24 栅格中的跨度，显式优先）",
+      "type": "'text' | 'slot' | 'image' | 'file'（可选，默认 text）",
+      "formatter": "(value, data) => unknown（可选，仅文本字段回显）"
+    },
+    "imageValueForms": ["URL 字符串数组", "JSON 数组字符串", "单个 URL 字符串", "逗号分隔多 URL 字符串（data: 内联地址除外）"],
+    "fileValueForms": ["单个 URL 字符串", "URL 数组", "JSON 数组字符串", "文件对象数组"],
+    "fileShape": {
+      "url": "string（必填；空白条目被过滤）",
+      "name": "string（可选；缺失时从 URL 提取，失败用「附件N」）",
+      "skipAuth": "boolean（可选；true 时请求不携带登录令牌）"
+    },
+    "fileNameFallback": "附件{index+1}"
+  },
+  "acceptance": [
+    { "id": 1, "scene": "fields（text）+ data 默认渲染", "expect": "每字段占 6 栅格（每行 4 个），left 布局，标签带「：」" },
+    { "id": 2, "scene": "字段值为 null / undefined / ''", "expect": "值显示 '-'；0 与 false 保持原值" },
+    { "id": 3, "scene": "column=3", "expect": "每字段跨度 8（每行 3 列）" },
+    { "id": 4, "scene": "column=3 + 某字段 span=24", "expect": "该字段占满整行，其余仍为 8" },
+    { "id": 5, "scene": "labelPlacement=\"top\"", "expect": "标签在值上方、提示色、无冒号" },
+    { "id": 6, "scene": "label=''", "expect": "不渲染标签，left 模式无孤立冒号" },
+    { "id": 7, "scene": "formatter 返回格式化文本", "expect": "值按 formatter 结果回显，原始 data 不变" },
+    { "id": 8, "scene": "type='slot' + 对应具名插槽", "expect": "渲染插槽内容，作用域含 field 与原始 value" },
+    { "id": 9, "scene": "type='image'，值为 JSON 数组字符串（含空地址）", "expect": "过滤空地址后渲染 80×80 缩略图行，未设 span 时占满整行" },
+    { "id": 10, "scene": "图片字段无有效地址", "expect": "显示 '-'" },
+    { "id": 11, "scene": "点击缩略图", "expect": "放大预览，同字段多图可切换" },
+    { "id": 12, "scene": "type='file'，值为文件对象数组", "expect": "每行 4 个文件条目，含查看/下载操作" },
+    { "id": 13, "scene": "附件值为 URL 字符串（无 name）", "expect": "文件名从 URL 最后路径段提取并解码" },
+    { "id": 14, "scene": "附件对象 skipAuth=true", "expect": "预览/下载请求不携带登录令牌" },
+    { "id": 15, "scene": "size=\"sm\"", "expect": "标签、值与插槽内容统一为 sm 字号" },
+    { "id": 16, "scene": "XProps.cols=12", "expect": "覆盖内置 24 列（XProps 优先）" }
+  ],
+  "notes": [
+    "api.md 称图片值支持「JSON 数组字符串、字符串数组或单个图片 URL」，源码还额外支持逗号分隔的多 URL 字符串（data: 内联地址除外）；契约按源码收录",
+    "附件文件名提取失败（URL 无有效路径段）时回落「附件N」（N 为条目序号，从 1 起），api.md 未提及，契约按源码收录",
+    "文本空值判断为「(value ?? '') === ''」：仅 null/undefined/空字符串降级为 '-'，formatter 返回空值同样降级",
+    "图片/附件字段的归一化在数据变化时响应式重算；插槽字段的 value 恒为原始值"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "name": "XEmpty",
+  "series": "pc",
+  "tier": "P0",
+  "description": "自绘空状态占位，统一图标/描述/额外操作区的居中布局与可访问性角色",
+  "reference": "FrontCore/src/components/ui/XEmpty",
+  "props": [
+    {
+      "name": "description",
+      "type": "string",
+      "default": "暂无数据",
+      "required": false,
+      "semantic": "空状态描述文字，以提示色（弱化辅助色）展示"
+    },
+    {
+      "name": "showDescription",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否显示描述文字"
+    },
+    {
+      "name": "showIcon",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否显示图标（含自定义图标插槽）"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传根容器原生属性（role、aria-*、style 等）"
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "icon",
+      "semantic": "自定义空状态图标，替代内置图标；受 showIcon 控制",
+      "reactEquivalent": "renderIcon"
+    },
+    {
+      "name": "extra",
+      "semantic": "描述下方的额外操作或说明内容（如按钮），水平居中排列",
+      "reactEquivalent": "renderExtra"
+    }
+  ],
+  "behaviors": [
+    "纯自绘实现，不依赖底层组件库的空状态组件；根容器占满父容器宽度、纵向弹性居中、内容居中、最小高度 112px、上下内边距 24px、各区域纵向间距 12px",
+    "内置图标为「收件箱」图形（图标集名称 Inbox，尺寸 48px），颜色使用主题提示色变量；icon 插槽存在时替代内置图标",
+    "showIcon=false 时图标区域（含 icon 插槽内容）整体不渲染；showDescription=false 时描述不渲染",
+    "描述文字使用文本组件的提示色形态展示（弱化辅助色）",
+    "extra 插槽存在时才渲染额外区域，内部多项内容水平排列、间距 8px、居中",
+    "内置默认根容器带可访问性角色 status（role: 'status'），可被 XProps 覆盖",
+    "属性合并：内置默认 → XProps → attrs（自动继承部分），XProps 同名字段优先于内置默认"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围（本组件 XProps 目标为根容器原生属性，跨库差异较小但仍不做一致性承诺）",
+    "插画/图片式空状态不在契约内；需要时经 icon 插槽自定义",
+    "组件不发起数据请求、不判断业务空态，是否展示由使用者决定"
+  ],
+  "defaults": {
+    "baseProps": { "role": "status" },
+    "description": "暂无数据",
+    "icon": { "name": "Inbox", "size": 48 },
+    "minHeightPx": 112,
+    "paddingYPx": 24,
+    "gapYPx": 12
+  },
+  "acceptance": [
+    { "id": 1, "scene": "默认渲染", "expect": "居中显示 48px 收件箱图标（提示色）+「暂无数据」描述，根容器带 role=status" },
+    { "id": 2, "scene": "description=\"暂无维修记录\"", "expect": "描述显示自定义文案" },
+    { "id": 3, "scene": "showDescription=false", "expect": "描述不渲染，图标仍显示" },
+    { "id": 4, "scene": "showIcon=false", "expect": "图标区域不渲染，描述仍显示" },
+    { "id": 5, "scene": "icon 插槽传入自定义图标", "expect": "替代内置图标；showIcon=false 时插槽内容也不渲染" },
+    { "id": 6, "scene": "extra 插槽传入按钮", "expect": "描述下方居中渲染按钮区域" },
+    { "id": 7, "scene": "XProps.role=\"alert\"", "expect": "覆盖内置默认角色" }
+  ],
+  "notes": [
+    "api.md 与源码一致，未发现差异",
+    "基准实现 XProps 与 attrs 同时作用于根容器：XProps 经显式绑定合并内置默认，attrs 自动继承覆盖同名键；对 role 等默认字段，XProps 可覆盖内置值，attrs 亦可覆盖 XProps。契约保证「内置默认可被外部覆盖」，精确层叠顺序由画像声明"
+  ]
+}

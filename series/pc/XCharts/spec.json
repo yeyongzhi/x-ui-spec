@@ -1,0 +1,154 @@
+{
+  "name": "XCharts",
+  "series": "pc",
+  "tier": "P1",
+  "description": "统一图表容器，负责实例生命周期、容器自适应重绘、空态/加载态，以及柱状图超量数据的自动区间缩放",
+  "reference": "FrontCore/src/components/ui/XCharts",
+  "props": [
+    {
+      "name": "type",
+      "type": "enum",
+      "values": ["bar", "line", "pie", "other"],
+      "default": "other",
+      "required": false,
+      "semantic": "图表类型标记；仅 bar 触发自动区间缩放规则，其余类型配置原样透传"
+    },
+    {
+      "name": "data",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": [],
+      "required": false,
+      "semantic": "判断图表是否为空的业务数据；空态判定仅基于该数组长度（元素可为任意值）"
+    },
+    {
+      "name": "option",
+      "type": "object",
+      "default": "$undefined",
+      "required": false,
+      "semantic": "图表配置对象；内部字段结构跟随目标图表引擎（显式声明的库相关内容，见能力边界）"
+    },
+    {
+      "name": "emptyText",
+      "type": "string",
+      "default": "暂无数据",
+      "required": false,
+      "semantic": "空状态文案"
+    },
+    {
+      "name": "autoDataZoom",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "柱状图数据量超阈值时是否自动补充区间缩放"
+    },
+    {
+      "name": "dataZoomThreshold",
+      "type": "number",
+      "default": 10,
+      "required": false,
+      "semantic": "自动区间缩放的数据量阈值（超过才启用），同时决定初始可视窗口条数"
+    },
+    {
+      "name": "dataZoomLock",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否锁定缩放窗口大小：锁定后只能整体平移，不能调整可视范围"
+    },
+    {
+      "name": "barCategoryGap",
+      "type": "number",
+      "default": 5,
+      "required": false,
+      "semantic": "进入缩放路径的柱状图中相邻类目柱之间的像素间距（系列未显式配置时注入）"
+    },
+    {
+      "name": "loading",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "semantic": "显示加载遮罩，优先于空态展示"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：图表引擎初始化与配置更新选项（渲染器、像素比、语言、更新行为）"
+    }
+  ],
+  "events": [
+    {
+      "name": "click",
+      "payload": "图表元素点击参数对象（字段跟随目标图表引擎）",
+      "semantic": "点击图表元素（柱、点、扇区等）时触发"
+    }
+  ],
+  "slots": [],
+  "behaviors": [
+    "根容器占满父容器宽高（最小高度 112px），父容器必须提供明确高度；挂载时初始化图表实例，容器尺寸变化经尺寸监听自动重绘，卸载时销毁实例并断开监听",
+    "option 深度变化自动重设配置，prop 驱动的渲染默认整体替换（不合并旧配置）；XProps 中的更新行为字段可覆盖该默认",
+    "XProps 的初始化字段（渲染器/像素比/语言）仅在挂载时读取，运行中变更不重建实例；内置默认渲染器为 canvas",
+    "空态判定仅基于 data 长度：data 为空数组时隐藏整个画布（含坐标轴与图例），叠加内置空状态（emptyText 文案）；重新传入数据后恢复画布；option 内有数据但 data 为空仍判空",
+    "loading=true 时显示加载遮罩（文案「图表加载中…」，卡片底色背景），优先于空态",
+    "自动缩放数据量取 data 长度、配置中类目轴数据长度、各系列数据长度的最大值；本次传入为 0 时回落当前实例配置中的数据量",
+    "配置中显式声明缩放配置时优先使用：不自动生成，但仍为柱状系列补类目间距、按 dataZoomLock 为缺省项补锁定字段（已显式配置的字段不覆盖）",
+    "autoDataZoom 开启、数据量超过 dataZoomThreshold 且无显式缩放配置时，自动生成「滑块 + 内置拖动」两组缩放并绑定类目轴（纵向类目绑定横轴、横向类目绑定纵轴）；初始窗口为前 threshold 条（结束百分比 = threshold ÷ 数据量 × 100，限制 1–100）",
+    "自动滑块尺寸 12px（横向为高、纵向为宽）、圆角同尺寸，隐藏细节标签、数据阴影与刷选；dataZoomLock=true 时锁定窗口、隐藏两端手柄、滚轮改为平移，false 时滚轮缩放可调窗口；内置拖动恒支持鼠标拖动平移",
+    "底部空间预留：纵向柱状图存在底部图例时缩放条上移 28px；首次生成缩放时为绘图区底部追加「图例空间 + 滑块尺寸 + 12px」预留（无绘图区配置时以 40px 为基准底距）；实例已有缩放配置时不再重复累加",
+    "类目间距仅注入进入缩放路径（显式或自动）的柱状系列且系列未显式配置时；未启用缩放的普通柱状图不注入，沿用页面配置或引擎自适应间距",
+    "切换为低于阈值的数据集时，prop 驱动的整体替换渲染会移除旧的自动缩放",
+    "暴露方法：getInstance() 获取图表引擎实例；setOption(option, opts?) 更新配置并应用自动缩放规则（结合实例当前配置判定），默认沿用引擎合并更新语义，可被 XProps 更新行为字段或 opts 覆盖；resize() 主动重算尺寸；跨框架形态由画像定义"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围",
+    "option 内部字段为显式声明的库相关内容：配置结构跟随目标图表引擎（基准实现基于 ECharts），换引擎需按新引擎重写；契约不承诺 option 内容跨库一致，只承诺容器行为与能力语义",
+    "P1 核心能力（必须保证）：option 渲染与响应式更新、容器自适应重绘、实例销毁、空态（data 判空 + emptyText）、加载遮罩（loading 优先）、click 事件、暴露方法（getInstance/setOption/resize）",
+    "P1 可降级能力（缺失必须显式报告）：柱状图自动区间缩放整套规则（阈值判定、类目轴方向识别、窗口锁定、底部空间预留、类目间距注入），依赖引擎的缩放组件能力；缺失时图表仍正常渲染",
+    "主题/暗色适配不在契约内（基准实现未接主题联动），由使用者经 option 配置",
+    "图表数据请求由使用者负责，组件不发起请求"
+  ],
+  "defaults": {
+    "baseProps": { "renderer": "canvas" },
+    "emptyText": "暂无数据",
+    "loadingText": "图表加载中…",
+    "dataZoomThreshold": 10,
+    "dataZoomSliderSize": 12,
+    "barCategoryGap": 5,
+    "minHeightPx": 112,
+    "bottomLegendSpace": 28,
+    "gridBottomBase": 40,
+    "propRenderUpdateMode": "整体替换（不合并旧配置）",
+    "exposedSetOptionUpdateMode": "合并更新（引擎默认）"
+  },
+  "acceptance": [
+    { "id": 1, "scene": "父容器明确高度 + option", "expect": "图表占满容器渲染" },
+    { "id": 2, "scene": "容器尺寸变化", "expect": "图表自动重绘适配" },
+    { "id": 3, "scene": "data=[]", "expect": "画布隐藏（含坐标轴/图例），显示「暂无数据」空态" },
+    { "id": 4, "scene": "emptyText 自定义", "expect": "空态文案生效" },
+    { "id": 5, "scene": "loading=true 且 data=[]", "expect": "显示加载遮罩「图表加载中…」，不显示空态" },
+    { "id": 6, "scene": "点击图表元素", "expect": "触发 click，载荷为引擎点击参数对象" },
+    { "id": 7, "scene": "type='bar'，15 条数据（>10），无显式缩放配置", "expect": "自动生成滑块+内置缩放，初始窗口约前 10 条" },
+    { "id": 8, "scene": "type='bar'，8 条数据（≤10）", "expect": "不生成自动缩放" },
+    { "id": 9, "scene": "autoDataZoom=false + 超阈值数据", "expect": "不自动生成缩放" },
+    { "id": 10, "scene": "dataZoomThreshold=5 + 15 条数据", "expect": "初始窗口约前 5 条" },
+    { "id": 11, "scene": "option 显式声明缩放配置", "expect": "优先使用页面配置，不自动生成；缺省锁定字段被补齐，已配置字段不覆盖" },
+    { "id": 12, "scene": "dataZoomLock=true 拖拽/滚轮", "expect": "只能平移不能改窗口大小；false 时滚轮可缩放窗口" },
+    { "id": 13, "scene": "显式缩放配置 + 系列已设类目间距", "expect": "系列间距不被覆盖" },
+    { "id": 14, "scene": "底部图例 + 自动缩放", "expect": "缩放条上移、绘图区底部预留，横轴标签/缩放条/图例不重叠" },
+    { "id": 15, "scene": "经暴露 setOption 增量更新数据", "expect": "缩放范围更新，绘图区底部间距不重复累加" },
+    { "id": 16, "scene": "切换为低于阈值的数据集", "expect": "旧自动缩放被移除（整体替换渲染）" },
+    { "id": 17, "scene": "type='line' / 'pie'", "expect": "option 原样渲染，无缩放/间距注入" },
+    { "id": 18, "scene": "XProps 渲染器字段设为 svg", "expect": "以 SVG 模式初始化" },
+    { "id": 19, "scene": "卸载组件", "expect": "实例销毁、尺寸监听断开，无泄漏" }
+  ],
+  "notes": [
+    "api.md 称 option 默认值为 {}，与源码不符：源码 option 无默认值（undefined），未传时不渲染任何配置；契约以源码为准",
+    "api.md 称自动滑动条高度/宽度与圆角为 8px，与源码不符：源码常量为 12px；契约以源码为准",
+    "prop 驱动渲染默认整体替换、暴露 setOption 默认合并更新，二者语义不同；api.md 仅提及后者，契约两者均收录",
+    "空态判定仅看 data prop：option 内含数据但 data=[] 时仍隐藏画布显示空态，使用者需同步传入 data 作为空态依据",
+    "XProps 初始化字段仅挂载时读取，运行中变更渲染器等不重建实例；此为基准可观察行为，已入契约"
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "name": "XCard",
+  "series": "pc",
+  "tier": "P0",
+  "description": "卡片容器，统一头部（标题/附加区）、内容弹性高度与底部区域布局",
+  "reference": "FrontCore/src/components/ui/XCard",
+  "props": [
+    {
+      "name": "title",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "semantic": "卡片标题；header 插槽存在时被替代；与头部插槽都缺失时头部不渲染"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层卡片组件属性（title、bordered、contentStyle 等）"
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "semantic": "卡片内容区域",
+      "reactEquivalent": "children"
+    },
+    {
+      "name": "header",
+      "semantic": "自定义头部左侧内容，存在时替代标题文本",
+      "reactEquivalent": "renderHeader"
+    },
+    {
+      "name": "header-extra",
+      "semantic": "头部右侧附加内容（按钮、标签等），与标题左右对齐",
+      "reactEquivalent": "renderHeaderExtra"
+    },
+    {
+      "name": "footer",
+      "semantic": "卡片底部内容，传入时才渲染底部区域",
+      "reactEquivalent": "renderFooter"
+    }
+  ],
+  "behaviors": [
+    "根元素为一层原生容器（最小宽度 0）包裹底层卡片：普通文档流/网格布局占满可用宽度；弹性布局中未指定宽度时由内容撑开，指定宽度类时按类生效；弹性布局中使用应显式指定宽度",
+    "标题优先级（通用优先级的显式例外）：header 插槽 > XProps.title > title prop；标题统一由自定义头部渲染（标题组件 lg 字号），底层卡片自身标题字段被强制置空，不产生双标题",
+    "头部渲染条件：header 插槽 / header-extra 插槽存在，或最终生效标题非空；否则头部整体不渲染（header-extra 单独存在也渲染头部）",
+    "头部为左右布局：左侧标题（或 header 插槽），右侧 header-extra，垂直居中，与内容区保持固定下间距",
+    "内容区为纵向弹性布局：卡片占满根容器高度，内容区占用剩余高度（最小高度 0、溢出隐藏）；固定高度容器中内容区在头部与底部之间收缩",
+    "footer 插槽存在时才渲染底部区域，与内容区保持固定上间距",
+    "内置默认关闭悬浮效果（hoverable: false），可被 XProps 覆盖",
+    "属性合并：内置默认 → XProps → 强制清空底层标题字段；内置布局样式（占满高度、溢出隐藏、内容纵向弹性）为固定实现，优先于 XProps 同名布局字段"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围",
+    "底层卡片的封面、内嵌尺寸（size）、分段内容样式等能力不在语义契约内，经 XProps 按目标库能力使用；内置布局字段不可被 XProps 覆盖",
+    "卡片自身不提供滚动条；固定高度下的内部滚动由使用者在内容区放置滚动容器实现"
+  ],
+  "defaults": {
+    "baseProps": { "hoverable": false },
+    "titleTextSize": "lg",
+    "headerGap": "mb-4（头部与内容固定下间距）",
+    "footerGap": "mt-4（底部与内容固定上间距）"
+  },
+  "acceptance": [
+    { "id": 1, "scene": "默认渲染（无标题无插槽）", "expect": "只有内容区，头部与底部不渲染" },
+    { "id": 2, "scene": "title=\"设备概览\"", "expect": "头部渲染标题（lg 字号加粗），不出现双标题" },
+    { "id": 3, "scene": "header 插槽 + title 同时传", "expect": "显示插槽内容，title 不显示" },
+    { "id": 4, "scene": "XProps.title + title prop 同时传", "expect": "头部显示 XProps.title（XProps 优先）" },
+    { "id": 5, "scene": "仅传 header-extra 插槽", "expect": "头部仍渲染，附加内容靠右" },
+    { "id": 6, "scene": "footer 插槽传入", "expect": "底部区域渲染；不传时不渲染" },
+    { "id": 7, "scene": "弹性布局中给卡片传宽度类（如 flex-1）", "expect": "按宽度类生效，同级弹性元素不被挤为 0 宽" },
+    { "id": 8, "scene": "固定高度容器 + 超长内容", "expect": "卡片占满容器高度，内容区收缩且溢出隐藏，头部/底部固定" },
+    { "id": 9, "scene": "XProps.hoverable=true", "expect": "覆盖内置默认，悬浮效果开启" }
+  ],
+  "notes": [
+    "api.md 称「支持底层卡片组件的所有事件」与源码不符：基准实现未禁用 attrs 继承，attrs（含原生事件）落在根容器而非底层卡片；底层卡片事件需经 XProps 回调传入；契约以源码为准",
+    "「根容器包一层原生元素」是规避基准组件库宽度陷阱的实现手段；契约约束的是可观察的宽度行为，其他实现可用不同手段达成",
+    "api.md 与源码在默认值（hoverable: false）、标题优先级、插槽行为上一致"
+  ]
+}

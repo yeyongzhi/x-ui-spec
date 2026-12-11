@@ -1,0 +1,99 @@
+{
+  "name": "XTitle",
+  "series": "pc",
+  "tier": "P0",
+  "description": "标题/区块小标题，统一加粗字号、语义色、前缀竖条装饰与帮助提示/右侧操作区",
+  "reference": "FrontCore/src/components/ui/XTitle",
+  "props": [
+    {
+      "name": "size",
+      "type": "enum",
+      "values": ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"],
+      "default": "base",
+      "required": false,
+      "semantic": "字号阶梯，作用于整个标题（含竖条高度）；与 XText 共用八级刻度"
+    },
+    {
+      "name": "prefix",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "semantic": "是否在标题前显示竖条装饰；高度随字号（1em）、颜色随最终生效的语义类型"
+    },
+    {
+      "name": "type",
+      "type": "enum",
+      "values": ["default", "success", "warning", "error"],
+      "default": "default",
+      "required": false,
+      "semantic": "语义类型，决定标题文字与竖条颜色；default 文字用默认色、竖条用主题主色，其余用对应语义色"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层文本组件属性（type、depth 等）"
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "semantic": "标题文字内容",
+      "reactEquivalent": "children"
+    },
+    {
+      "name": "tooltip",
+      "semantic": "传入后标题末尾出现帮助图标（问号，14px，半透明），悬停显示该插槽内容，提示出现在右侧",
+      "reactEquivalent": "renderTooltip"
+    },
+    {
+      "name": "extra",
+      "semantic": "标题右侧操作区，自动靠右对齐，字重重置为常规（不继承标题加粗）",
+      "reactEquivalent": "renderExtra"
+    }
+  ],
+  "behaviors": [
+    "标题整体加粗（字重 bold），字号挂在根节点，竖条与文字按当前字号缩放",
+    "竖条装饰：宽约 4px、高 1em、圆角，与文字保持固定间距，不参与压缩",
+    "语义色优先级：XProps.type > type prop，文字与竖条同步使用最终语义色；未知类型时竖条回落主题主色",
+    "竖条颜色映射：default→主题主色、success/warning/error→对应语义色变量；经 XProps.type 传入 info 时竖条也可使用信息色（见备注）",
+    "tooltip 插槽存在时才渲染帮助图标与提示；提示固定在触发图标右侧，提示文字为小号（sm 阶梯）",
+    "extra 插槽存在时才渲染右侧区域，使用剩余空间靠右对齐",
+    "XProps 与内置默认合并后透传底层文本组件（不透传根容器）；内置默认透传属性为空对象"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围",
+    "语义类型契约仅含 default/success/warning/error 四值；info 等其他语义色可经 XProps.type 使用，不在跨库一致性保证内",
+    "标题不渲染为特定的 HTML 标题级别元素（h1–h6），语义级别由使用场景决定；需要原生标题标签时经 attrs 或画像扩展"
+  ],
+  "defaults": {
+    "baseProps": {},
+    "barColorMap": {
+      "default": "var(--primary-color)",
+      "success": "var(--success-color)",
+      "warning": "var(--warning-color)",
+      "error": "var(--error-color)",
+      "info": "var(--info-color)"
+    },
+    "barColorFallback": "var(--primary-color)",
+    "tooltip": { "placement": "right", "textSize": "sm", "icon": "CircleHelp", "iconSize": 14 }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "默认渲染，default 插槽传入标题文字", "expect": "base 字号、加粗，无竖条" },
+    { "id": 2, "scene": "prefix=true", "expect": "标题左侧出现竖条，颜色为主题主色，高度随字号" },
+    { "id": 3, "scene": "size=\"xl\" + prefix=true", "expect": "字号变大，竖条高度同步变大" },
+    { "id": 4, "scene": "type=\"error\" + prefix=true", "expect": "文字与竖条都使用错误语义色" },
+    { "id": 5, "scene": "type=\"success\" 且 XProps.type=\"error\"", "expect": "文字与竖条同步使用错误色（XProps 优先）" },
+    { "id": 6, "scene": "传入 tooltip 插槽", "expect": "标题末尾出现帮助图标，悬停在其右侧显示插槽内容" },
+    { "id": 7, "scene": "传入 extra 插槽", "expect": "内容靠右对齐且字重为常规（不继承加粗）" },
+    { "id": 8, "scene": "不传 tooltip / extra 插槽", "expect": "帮助图标与右侧区域均不渲染" }
+  ],
+  "notes": [
+    "源码的竖条颜色映射额外包含 info（信息色），但 type prop 的声明枚举不含 info；仅经 XProps.type=\"info\" 可让竖条使用信息色。契约枚举以 prop 声明为准，info 归入 XProps 能力",
+    "api.md 与源码一致，未发现差异",
+    "帮助提示的「右侧弹出、小号文字」为内置固定配置，基准实现不可经 prop 调整；其他实现保持一致或由画像声明差异"
+  ]
+}

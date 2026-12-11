@@ -1,0 +1,146 @@
+{
+  "name": "XCopyText",
+  "series": "pc",
+  "tier": "P0",
+  "description": "点击即复制的文本，统一剪贴板写入降级、成功图标反馈与消息提示",
+  "reference": "FrontCore/src/components/ui/XCopyText",
+  "props": [
+    {
+      "name": "text",
+      "type": "string",
+      "default": null,
+      "required": true,
+      "semantic": "要复制到剪贴板的文本内容"
+    },
+    {
+      "name": "showText",
+      "type": "string",
+      "default": "$undefined",
+      "required": false,
+      "semantic": "页面展示文本；不传显示 text，显式空字符串则不显示文字（仅图标）；适用于展示与复制内容不同（脱敏、省略）的场景"
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "default": "Copy",
+      "required": false,
+      "semantic": "复制图标名称（图标集由 adapter 决定，基准为 Lucide）"
+    },
+    {
+      "name": "successIcon",
+      "type": "string",
+      "default": "Check",
+      "required": false,
+      "semantic": "复制成功后的反馈图标名称"
+    },
+    {
+      "name": "size",
+      "type": "enum",
+      "values": ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"],
+      "default": "base",
+      "required": false,
+      "semantic": "尺寸阶梯，图标像素大小按阶梯自动匹配；与 XText 共用八级刻度"
+    },
+    {
+      "name": "feedbackDuration",
+      "type": "number",
+      "default": 2000,
+      "required": false,
+      "semantic": "成功图标显示时长（毫秒），到期恢复默认图标"
+    },
+    {
+      "name": "showMessage",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "复制成功/失败时是否弹出全局消息提示"
+    },
+    {
+      "name": "successMessage",
+      "type": "string",
+      "default": "复制成功",
+      "required": false,
+      "semantic": "复制成功的提示文案"
+    },
+    {
+      "name": "errorMessage",
+      "type": "string",
+      "default": "复制失败",
+      "required": false,
+      "semantic": "复制失败的提示文案"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传外层行内容器原生属性"
+    }
+  ],
+  "events": [
+    {
+      "name": "copy-success",
+      "payload": "string（被复制的文本）",
+      "semantic": "剪贴板写入成功后触发"
+    },
+    {
+      "name": "copy-error",
+      "payload": "Error",
+      "semantic": "剪贴板写入失败时触发；非 Error 异常会被包装为 Error"
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "semantic": "自定义展示内容，直接渲染不包裹文字组件；未传时显示 showText ?? text",
+      "reactEquivalent": "children"
+    }
+  ],
+  "behaviors": [
+    "点击整个行内容器（文字或图标区域）触发复制，复制的内容恒为 text prop（与展示内容无关）",
+    "剪贴板写入策略：优先使用现代剪贴板 API（navigator.clipboard.writeText）；不可用时降级为隐藏文本域 + 文档复制命令（兼容 HTTP 等环境），降级失败视为复制失败",
+    "成功后图标切换为 successIcon 并着成功语义色，触发 copy-success(text)；showMessage 开启时弹成功消息（successMessage 文案）；feedbackDuration 毫秒后恢复默认图标",
+    "反馈期间再次复制会重置计时器（重新计满 feedbackDuration）",
+    "失败后 showMessage 开启时弹错误消息（errorMessage 文案），触发 copy-error(Error)；图标不切换",
+    "图标像素尺寸随 size 阶梯联动：xs→12、sm→14、base→16、lg→18、xl→20、2xl→22、3xl→26、4xl→30；未知阶梯回落 base（16）",
+    "默认图标平时为提示色，悬停变主题主色（带颜色过渡）；成功反馈期间为成功色",
+    "容器为行内弹性布局、垂直居中、文字与图标间距 8px、文字不可选中（select-none）",
+    "组件卸载时清理反馈计时器",
+    "属性合并：内置默认（空对象）→ XProps → attrs（自动继承），作用于外层容器"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围",
+    "全局消息提示依赖实现的消息通道；无消息通道的实现可降级为仅事件通知，须显式报告",
+    "剪贴板能力依赖浏览器环境；非 DOM 环境不可用，降级策略由画像声明",
+    "复制权限被浏览器拒绝时按失败处理，不做重试"
+  ],
+  "defaults": {
+    "baseProps": {},
+    "icon": "Copy",
+    "successIcon": "Check",
+    "feedbackDuration": 2000,
+    "successMessage": "复制成功",
+    "errorMessage": "复制失败",
+    "sizeToIconSize": { "xs": 12, "sm": 14, "base": 16, "lg": 18, "xl": 20, "2xl": 22, "3xl": 26, "4xl": 30 },
+    "iconSizeFallback": 16
+  },
+  "acceptance": [
+    { "id": 1, "scene": "text=\"192.168.1.1\" 默认渲染", "expect": "显示该文本 + Copy 图标（16px，提示色）" },
+    { "id": 2, "scene": "点击文本区域", "expect": "剪贴板写入 text，触发 copy-success(\"192.168.1.1\")，弹「复制成功」消息" },
+    { "id": 3, "scene": "复制成功后观察图标", "expect": "切换为 Check 图标（成功色），2000ms 后恢复 Copy" },
+    { "id": 4, "scene": "showText=\"sk-***\" + text=\"sk-full\"", "expect": "显示 sk-***，复制内容为 sk-full" },
+    { "id": 5, "scene": "showText=\"\"（空字符串）", "expect": "不显示文字，仅图标；点击仍复制 text" },
+    { "id": 6, "scene": "showMessage=false + 复制成功", "expect": "不弹消息，copy-success 仍触发" },
+    { "id": 7, "scene": "剪贴板写入失败", "expect": "弹「复制失败」消息，触发 copy-error(Error)，图标不切换" },
+    { "id": 8, "scene": "size=\"lg\"", "expect": "图标 18px" },
+    { "id": 9, "scene": "feedbackDuration=500 + 连续两次复制", "expect": "每次成功后 500ms 恢复；第二次复制重置计时器" },
+    { "id": 10, "scene": "default 插槽传入自定义内容", "expect": "插槽内容直接渲染（无文字组件包裹），点击仍复制 text" },
+    { "id": 11, "scene": "反馈期间卸载组件", "expect": "计时器被清理，无卸载后状态更新" }
+  ],
+  "notes": [
+    "api.md 与源码一致，未发现差异",
+    "基准实现降级路径使用 document.execCommand('copy')（已废弃的浏览器 API），属实现细节；契约只约束「现代 API 优先、不可用时降级、降级失败按失败处理」的行为，各实现可选择等效降级手段",
+    "消息提示与图标反馈相互独立：showMessage=false 只关闭消息，不影响图标反馈与事件"
+  ]
+}

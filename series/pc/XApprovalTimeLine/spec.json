@@ -1,0 +1,125 @@
+{
+  "name": "XApprovalTimeLine",
+  "series": "pc",
+  "tier": "P1",
+  "description": "审批流程步骤条，按节点数据渲染当前/已完成/待处理状态，支持外部数据直渲或按业务标识自动查询",
+  "reference": "FrontCore/src/components/ui/XApprovalTimeLine",
+  "props": [
+    {
+      "name": "businessKey",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "semantic": "查询审批流程的业务标识；传入 data 时不请求接口"
+    },
+    {
+      "name": "requestUrl",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "semantic": "审批节点查询地址，由业务方显式配置，不预设接口路径；自动查询时必填"
+    },
+    {
+      "name": "requestMethod",
+      "type": "enum",
+      "values": ["get", "post"],
+      "default": "get",
+      "required": false,
+      "semantic": "请求方法：GET 将 businessKey 放入查询参数，POST 放入请求体"
+    },
+    {
+      "name": "data",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": "$undefined",
+      "required": false,
+      "semantic": "外部节点数据，优先于自动查询；传入后（含空数组）不发起请求；结构见 defaults.nodeShape"
+    },
+    {
+      "name": "direction",
+      "type": "enum",
+      "values": ["horizontal", "vertical"],
+      "default": "vertical",
+      "required": false,
+      "semantic": "步骤条方向"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层步骤条组件属性（size、状态样式等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "error",
+      "payload": "unknown（错误对象）",
+      "semantic": "自动查询失败、返回数据非数组或未配置 requestUrl 时触发；HTTP 错误的用户提示由请求层统一处理"
+    }
+  ],
+  "slots": [],
+  "behaviors": [
+    "data ≠ undefined 时直接使用外部数据（不请求），归一化：currentNode 缺省补 false、nodeName 空值补「—」；data 为空数组时展示空状态",
+    "未传 data 且 businessKey 为空：不请求，展示空状态",
+    "未传 data、businessKey 非空但 requestUrl 为空/全空白：不请求，触发 error（提示需配置查询地址）",
+    "自动查询：按 requestMethod 携带 businessKey 请求 requestUrl；响应经请求层解包后须为节点数组，非数组按失败触发 error",
+    "businessKey / data / requestUrl / requestMethod 任一变化（含 data 深度变化）即重新加载；挂载即执行一次",
+    "并发保护：每次加载分配递增请求序号，过期请求的结果与加载态不生效；组件卸载时使在途请求作废",
+    "加载中显示加载遮罩（旋转指示），容器保持最小高度 96px",
+    "节点状态：currentNode=true → 进行中；否则有 handleTime → 已完成；其余 → 等待中",
+    "已完成节点的步骤图标替换为勾选图标（16px）",
+    "节点标题为 nodeName（加粗标题样式）；描述区依次展示「审批人：handler」「审批意见：opinion」（小号提示色文字），handleTime 存在时追加「处理时间：handleTime」",
+    "无节点且非加载中时显示内置空状态，文案「暂无审批流程」",
+    "方向：direction 换算为底层步骤条纵向开关并入合并属性；XProps 同名字段可覆盖（XProps > direction 换算 > 内置默认空对象）",
+    "暴露 refresh() 方法：按当前 props 重新执行加载流程（外部数据模式仅重新同步数据，不发起请求）；跨框架形态由画像定义"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；节点数据结构为跨库一致契约（显式例外，各实现负责映射）",
+    "P1 核心能力（必须保证）：外部 data 直渲、节点三态判定与勾选图标、节点标题/审批人/意见/时间模板、空状态「暂无审批流程」、direction 方向、data 优先于自动查询、refresh 方法",
+    "P1 可降级能力（缺失必须显式报告）：自动查询模式（依赖实现的请求通道：登录令牌、响应解包、HTTP 错误统一提示）、并发过期保护（随自动查询提供）、加载遮罩；降级时仍可作纯展示步骤条使用",
+    "接口地址与返回结构由业务方后端约定，组件不预设路径；查询失败的 HTTP 提示由请求层负责，组件只发 error 事件",
+    "节点自定义渲染、节点点击交互不在契约内，经 XProps 按目标库能力使用"
+  ],
+  "defaults": {
+    "baseProps": {},
+    "emptyText": "暂无审批流程",
+    "completedIcon": { "name": "Check", "size": 16 },
+    "placeholderText": "—",
+    "loadingMinHeightPx": 96,
+    "nodeShape": {
+      "nodeName": "string（可选；空值显示「—」）",
+      "handler": "string（可选；空值显示「—」）",
+      "opinion": "string（可选；空值显示「—」）",
+      "handleTime": "string（可选；存在即视为已完成，缺失不渲染时间行）",
+      "currentNode": "boolean（可选，默认 false）"
+    },
+    "nodeStatusRules": {
+      "process": "currentNode === true",
+      "finish": "非当前节点且 handleTime 非空",
+      "wait": "其余"
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "传 data（含已完成/当前/等待节点）", "expect": "已完成节点显示勾选图标与时间行，当前节点为进行中态，等待节点无时间行" },
+    { "id": 2, "scene": "data 节点缺 nodeName/handler/opinion", "expect": "对应位置显示「—」" },
+    { "id": 3, "scene": "data=[]（空数组）", "expect": "不请求，显示「暂无审批流程」空状态" },
+    { "id": 4, "scene": "同时传 data 与 businessKey", "expect": "使用 data，不发起请求" },
+    { "id": 5, "scene": "未传 data 且 businessKey 为空", "expect": "不请求，显示空状态" },
+    { "id": 6, "scene": "businessKey 非空、requestUrl 未配置", "expect": "不请求，触发 error（提示配置查询地址）" },
+    { "id": 7, "scene": "配置 requestUrl + businessKey，接口返回节点数组", "expect": "加载后渲染节点；加载中显示遮罩" },
+    { "id": 8, "scene": "requestMethod=\"post\"", "expect": "businessKey 置于请求体（get 时置于查询参数）" },
+    { "id": 9, "scene": "接口返回非数组 / 请求失败", "expect": "触发 error 事件，载荷为错误对象" },
+    { "id": 10, "scene": "快速切换 businessKey，前一次请求晚返回", "expect": "过期结果不覆盖当前数据" },
+    { "id": 11, "scene": "调用 refresh()", "expect": "按当前配置重新加载；data 模式仅重新同步不请求" },
+    { "id": 12, "scene": "direction=\"horizontal\"", "expect": "步骤条横向排列" },
+    { "id": 13, "scene": "XProps 传底层纵向开关字段", "expect": "覆盖 direction 换算结果（XProps 优先）" },
+    { "id": 14, "scene": "data 深度变化（修改节点字段）", "expect": "自动重新同步渲染" }
+  ],
+  "notes": [
+    "api.md 与源码基本一致；补充源码细节：requestUrl 校验含 trim（全空白视为未配置）；外部 data 归一化补 currentNode=false 与 nodeName「—」",
+    "「接口返回 { code: 200/0, data: 节点数组 }」的解包约定属基准项目请求层行为，契约只约束「解包后须为节点数组，否则 error」",
+    "加载中容器最小高度 96px 仅在 loading 期间生效，避免空态闪烁；属可观察行为，已入契约"
+  ]
+}
