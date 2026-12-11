@@ -1,0 +1,198 @@
+{
+  "name": "XDataTable",
+  "series": "pc",
+  "tier": "P1",
+  "description": "数据表格，统一标题/总数/工具栏（刷新、导出、列筛选）、分页、空态与加载态",
+  "reference": "FrontCore/src/components/ui/XDataTable",
+  "props": [
+    {
+      "name": "columns",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": null,
+      "required": true,
+      "semantic": "表格列配置数组，结构见 defaults.columnShape（key/title/width/minWidth/type/render）"
+    },
+    {
+      "name": "data",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": [],
+      "required": false,
+      "semantic": "表格数据，每行为普通对象，按列 key 取值"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "semantic": "表格标题文本，优先级低于 header 插槽"
+    },
+    {
+      "name": "columnFilter",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否开启列筛选（头部右侧列可见性切换按钮）"
+    },
+    {
+      "name": "tableRefresh",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否显示刷新按钮（头部右侧）"
+    },
+    {
+      "name": "tableExport",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "semantic": "是否显示导出按钮（头部右侧）"
+    },
+    {
+      "name": "pagination",
+      "type": "union",
+      "of": { "types": ["object", "boolean"] },
+      "default": {},
+      "required": false,
+      "semantic": "分页配置对象；默认启用分页，传 false 禁用；结构见 defaults.paginationShape"
+    },
+    {
+      "name": "showTotal",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否在标题右侧显示数据总数（格式：共 N 条）"
+    },
+    {
+      "name": "total",
+      "type": "number",
+      "default": "$undefined",
+      "required": false,
+      "semantic": "手动指定显示的总数（服务端分页场景）；不传取最终生效数据的行数"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层表格属性（rowKey、loading、行选择/分页回调等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "refresh",
+      "payload": "none",
+      "semantic": "点击刷新图标触发（需 tableRefresh 开启）；数据刷新由使用者实现"
+    },
+    {
+      "name": "export",
+      "payload": "none",
+      "semantic": "点击导出图标且使用者绑定了该事件时触发，此时不执行默认导出"
+    }
+  ],
+  "slots": [
+    {
+      "name": "header",
+      "semantic": "头部左侧区域，传入时替代 title；总数与工具按钮仍渲染",
+      "reactEquivalent": "renderHeader"
+    },
+    {
+      "name": "header-extra",
+      "semantic": "标题附加区（标题/总数之后、右侧操作区之前）",
+      "scopedProps": ["total", "data"],
+      "reactEquivalent": "renderHeaderExtra({ total, data })"
+    },
+    {
+      "name": "operator",
+      "semantic": "头部右侧自定义操作区，渲染在内置工具图标左侧",
+      "reactEquivalent": "renderOperator"
+    },
+    {
+      "name": "empty",
+      "semantic": "自定义空状态；不传用内置空态组件显示「暂无数据」",
+      "reactEquivalent": "renderEmpty"
+    },
+    {
+      "name": "loading",
+      "semantic": "自定义加载状态；不传用内置加载组件（无文案）",
+      "reactEquivalent": "renderLoading"
+    }
+  ],
+  "behaviors": [
+    "XProps.columns / XProps.data 覆盖同名语义 prop；列筛选、总数、默认导出均基于最终生效的列与数据",
+    "分页优先级 XProps.pagination > pagination prop > 内置默认分页",
+    "XProps.scrollX 优先于自动计算的总列宽；其余 XProps 字段覆盖内置默认值",
+    "内置默认：带边框、单元格分隔线关闭、服务端分页模式（本地分页需显式关闭）",
+    "空值单元格（null/undefined）显示 '-'；0、false、空字符串保持原值；复杂值转为文本；可经 XProps 单元格渲染字段覆盖",
+    "默认分页：显示每页条数选择器，候选 [10, 20, 50]",
+    "头部区域在任一头部插槽存在 / title 非空 / 任一工具按钮开启时渲染，否则整体不渲染",
+    "总数优先取 total prop，未传取最终生效数据行数；showTotal 关闭时不显示",
+    "header 插槽存在时替代 title 文本；标题与总数单行，标题附加区用剩余空间，右侧操作区固定宽度",
+    "工具按钮关闭时对应图标及其 Tooltip 整体不渲染",
+    "表头标题单行不折行；未配置 width/minWidth 的列按列头与单元格内容估算最小列宽（中文双宽字符），限制 96–320px",
+    "总列宽交给底层横向滚动管理，固定表头与表体共用列宽；超出容器时表格区域横向滚动；显式 width/minWidth/XProps.scrollX 优先",
+    "列筛选：列标识优先 key 其次 title；功能列（type 标记）不出现在面板且永不被筛掉",
+    "列筛选至少保留一列可见；全选切换：全选→仅保留第一列，非全选→全部显示",
+    "columns 源数据变化时列筛选重置为全部可见",
+    "导出：绑定 export 事件则只触发事件不下载；未绑定则导出当前可见且有 key 的列为 xlsx，列头取 title（无则 key），null/undefined 导出为空串，文件名 {title || '导出数据'}.xlsx",
+    "弹性高度模式（经 XProps 开启）+ 明确高度的纵向 Flex 父容器：标题固定、表格填充剩余高度、表体内部滚动、分页固定底部"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；columns/pagination 的契约字段为显式例外",
+    "P1 核心能力（必须保证）：columns/data 渲染、标题/总数、分页、空态/加载态、空值单元格 '-'、refresh/export 事件、列筛选",
+    "P1 可降级能力（缺失必须显式报告）：单元格/列头渲染函数、默认 xlsx 导出（依赖第三方库）、自动列宽估算、弹性高度模式、功能列（selection/expand/index）",
+    "服务端分页的数据获取由使用者负责，组件不发起请求",
+    "树形数据、虚拟滚动、拖拽排序不在契约内，经 XProps 按目标库能力使用"
+  ],
+  "defaults": {
+    "baseProps": { "bordered": true, "singleLine": false, "remote": true },
+    "emptyCellText": "-",
+    "pagination": { "showSizePicker": true, "pageSizes": [10, 20, 50] },
+    "columnMinWidthRange": [96, 320],
+    "exportFileName": "{title || '导出数据'}.xlsx",
+    "columnShape": {
+      "key": "string（可选；列筛选/导出依赖）",
+      "title": "string | renderFunction（必填）",
+      "width": "number（可选，固定列宽 px）",
+      "minWidth": "number（可选，优先于自动计算）",
+      "type": "'selection' | 'expand' | 'index'（可选，功能列标记）",
+      "render": "renderFunction（可选，自定义单元格渲染，P1 可降级项）"
+    },
+    "paginationShape": {
+      "page": "number（受控页码）",
+      "pageSize": "number（每页条数）",
+      "itemCount": "number（服务端总条数）",
+      "showSizePicker": "boolean（内置默认 true）",
+      "pageSizes": "number[]（内置默认 [10,20,50]）"
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "传 columns + data 默认渲染", "expect": "表格渲染数据，带边框，空值单元格显示 '-'，0/false/空串保持原值" },
+    { "id": 2, "scene": "title=\"设备台账\"", "expect": "头部显示标题，右侧显示「共 N 条」（N=data.length）" },
+    { "id": 3, "scene": "传 total=100 且 data 仅 10 行", "expect": "总数显示 100" },
+    { "id": 4, "scene": "showTotal=false", "expect": "不显示总数" },
+    { "id": 5, "scene": "header 插槽 + title 同时传", "expect": "显示插槽内容，title 不显示；工具按钮仍在右侧" },
+    { "id": 6, "scene": "点击刷新图标", "expect": "触发 refresh 事件" },
+    { "id": 7, "scene": "tableRefresh=false", "expect": "刷新图标及其 Tooltip 不渲染" },
+    { "id": 8, "scene": "绑定 export 事件后点击导出", "expect": "只触发 export 事件，不下载文件" },
+    { "id": 9, "scene": "未绑定 export，tableExport=true，点击导出", "expect": "下载 xlsx，含可见列，文件名为 {title}.xlsx" },
+    { "id": 10, "scene": "列筛选面板隐藏某列", "expect": "该列从表格消失；仅剩一列时无法再隐藏" },
+    { "id": 11, "scene": "全选状态下点击全选切换", "expect": "仅保留第一列可见" },
+    { "id": 12, "scene": "columns 源数据变化", "expect": "列筛选重置为全部可见" },
+    { "id": 13, "scene": "含 selection 功能列", "expect": "功能列不出现在筛选面板且永不被筛掉" },
+    { "id": 14, "scene": "pagination=false", "expect": "分页不渲染" },
+    { "id": 15, "scene": "默认分页", "expect": "显示每页条数选择器，候选 [10, 20, 50]" },
+    { "id": 16, "scene": "XProps.pagination 传对象", "expect": "覆盖 pagination prop 与内置默认" },
+    { "id": 17, "scene": "XProps.data 覆盖 data prop", "expect": "表格、总数、默认导出均基于 XProps.data" },
+    { "id": 18, "scene": "数据为空", "expect": "显示内置空态「暂无数据」；empty 插槽传入时以插槽为准" },
+    { "id": 19, "scene": "XProps.loading=true", "expect": "显示内置加载态；loading 插槽传入时以插槽为准" },
+    { "id": 20, "scene": "列未配置宽度且内容超宽", "expect": "自动计算最小列宽（96–320px），表格区域横向滚动，表头不折行" }
+  ],
+  "notes": [
+    "参考实现 api.md 称空态文案「有标题时显示暂无{title}数据」与源码不符：源码恒显示「暂无数据」；契约以源码为准",
+    "header-extra 作用域的 data 为语义 prop 的原始数据（非 XProps.data 覆盖后的数据），基准实现如此，生成实现保持一致",
+    "自动列宽估算公式（字符宽度 ×7 + 32）属实现细节，契约只约束「按内容估算、限制 96–320px」的行为"
+  ]
+}

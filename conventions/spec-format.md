@@ -79,7 +79,7 @@
 | `name` | string | 是 | prop 名，camelCase；逃生舱固定 `XProps` |
 | `type` | enum | 是 | `string` \| `number` \| `boolean` \| `enum` \| `object` \| `array` \| `function` \| `union` |
 | `values` | string[] | type=enum 时必填 | 枚举合法值 |
-| `of` | Prop 片段 | type=array/union 时按需 | 数组元素类型 / 联合成员描述（`{ "type": ... }`） |
+| `of` | Prop 片段 | type=array/union 时必填 | 数组：`{ "type": <元素类型> }`；联合：`{ "types": [<类型或 "null">, ...] }` |
 | `default` | any | 是 | 默认值；无默认用 `null`；未传跟随全局用哨兵 `"$global.componentSize"`；「未传即 undefined」用 `"$undefined"` |
 | `required` | boolean | 是 | 是否必填 |
 | `semantic` | string | 是 | 框架无关语义说明 |

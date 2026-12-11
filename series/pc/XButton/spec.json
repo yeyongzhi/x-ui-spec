@@ -1,0 +1,86 @@
+{
+  "name": "XButton",
+  "series": "pc",
+  "tier": "P0",
+  "description": "语义化按钮，统一类型/尺寸/图标入口",
+  "reference": "FrontCore/src/components/ui/XButton",
+  "props": [
+    {
+      "name": "type",
+      "type": "enum",
+      "values": ["default", "primary", "success", "warning", "error", "info"],
+      "default": "default",
+      "required": false,
+      "semantic": "按钮语义类型，各实现映射到目标库近似类型"
+    },
+    {
+      "name": "size",
+      "type": "enum",
+      "values": ["tiny", "small", "medium", "large"],
+      "default": "$global.componentSize",
+      "required": false,
+      "semantic": "按钮尺寸，未传时响应式跟随全局主题尺寸"
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "default": null,
+      "required": false,
+      "semantic": "图标名称字符串（图标集由 adapter 决定，基准为 Lucide），渲染在内容左侧"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层组件属性，见 conventions/xprops.md"
+    }
+  ],
+  "events": [
+    {
+      "name": "click",
+      "payload": "NativeEvent",
+      "semantic": "点击按钮触发（经底层透传，非显式声明事件）；disabled/loading 时不触发"
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "semantic": "按钮内容，与 icon 并存时 icon 在左",
+      "reactEquivalent": "children"
+    }
+  ],
+  "behaviors": [
+    "尺寸优先级 XProps.size > size prop > 全局组件尺寸；全局切换后响应式更新",
+    "类型优先级 XProps.type > type prop > 默认 'default'",
+    "内置默认按钮不可聚焦（focusable: false），可被 XProps 覆盖",
+    "icon 渲染时像素尺寸随最终生效尺寸联动：tiny→12、small→14、medium→16、large→20，未知尺寸回落 16",
+    "XProps 与语义 prop、内置默认值合并后整体透传底层按钮，XProps 同名字段优先级最高",
+    "disabled/loading 状态下点击不触发 click"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围",
+    "tertiary 类型为基准库特有，不进契约；需要时经 XProps 传入，其他实现按画像降级",
+    "图标名称合法性由图标集决定，未知名称行为由实现的图标组件定义，不属于本契约"
+  ],
+  "defaults": {
+    "baseProps": { "focusable": false },
+    "sizeToIconSize": { "tiny": 12, "small": 14, "medium": 16, "large": 20 },
+    "iconSizeFallback": 16
+  },
+  "acceptance": [
+    { "id": 1, "scene": "默认渲染，default 插槽传入文本", "expect": "default 类型按钮，内容来自 default 插槽" },
+    { "id": 2, "scene": "type=\"error\" + 点击", "expect": "触发 click 回调，载荷为原生事件对象" },
+    { "id": 3, "scene": "未传 size，全局尺寸切换", "expect": "跟随全局尺寸，切换后响应式更新" },
+    { "id": 4, "scene": "size=\"large\" 且 XProps.size=\"tiny\"", "expect": "生效 tiny（XProps 优先）" },
+    { "id": 5, "scene": "XProps.type=\"warning\" 且 type=\"primary\"", "expect": "生效 warning（XProps 优先）" },
+    { "id": 6, "scene": "icon=\"Search\" + size=\"medium\"", "expect": "内容左侧渲染 16px 图标" },
+    { "id": 7, "scene": "XProps.disabled=true + 点击", "expect": "不触发 click" },
+    { "id": 8, "scene": "XProps.loading=true + 点击", "expect": "不触发 click" },
+    { "id": 9, "scene": "XProps.focusable=true", "expect": "覆盖内置默认，按钮可聚焦" }
+  ],
+  "notes": [
+    "参考实现 api.md 称 default 插槽「未传 icon 时显示」与源码不符：源码中 default 插槽始终渲染，icon 经独立图标插槽渲染在左侧；契约以源码为准"
+  ]
+}

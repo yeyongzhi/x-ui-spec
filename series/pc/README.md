@@ -9,9 +9,9 @@
 
 | 组件 | 分级 | 状态 | 备注 |
 |------|------|------|------|
-| XButton | P0 | 打样中 | 简单语义组件、XProps、全局尺寸联动 |
-| XSelect | P0 | 打样中 | 枚举映射、v-model、options 数据契约 |
-| XDataTable | P1 | 打样中 | 分页/列渲染/slots/渲染函数跨框架差异 |
+| XButton | P0 | 已完成 | 简单语义组件、XProps、全局尺寸联动 |
+| XSelect | P0 | 已完成 | 枚举映射、v-model、options 数据契约 |
+| XDataTable | P1 | 已完成 | 分页/列渲染/slots/渲染函数跨框架差异 |
 | XApprovalTimeLine | P1 | 待迁移 | 审批流时间线，业务复合组件 |
 | XCard | P0 | 待迁移 | |
 | XCascader | P0 | 待迁移 | 级联选择，v-model |
