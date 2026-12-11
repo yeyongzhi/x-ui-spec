@@ -1,0 +1,175 @@
+{
+  "name": "XDatePicker",
+  "series": "pc",
+  "tier": "P0",
+  "description": "日期选择器，统一双向绑定、按类型的默认操作按钮与快捷预设侧栏",
+  "reference": "FrontCore/src/components/ui/XDatePicker",
+  "props": [
+    {
+      "name": "modelValue",
+      "type": "union",
+      "of": { "types": ["number", "array", "null"] },
+      "default": "$undefined",
+      "required": false,
+      "model": true,
+      "semantic": "双向绑定值，毫秒时间戳；范围类型为起止时间戳对 [number, number]；null 是受控空值"
+    },
+    {
+      "name": "quickPresets",
+      "type": "array",
+      "of": { "type": "string" },
+      "default": "$undefined",
+      "required": false,
+      "semantic": "指定显示的快捷预设 key 列表，顺序即渲染顺序；未传展示当前类型全部默认预设；空数组隐藏所有预设；未知 key 忽略；key 集合见 defaults.presets"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层日期选择器属性（type、format、disabled、actions、placeholder 等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "update:modelValue",
+      "payload": "number | [number, number] | null",
+      "semantic": "值提交时触发（面板确认/无确认类型点选/清空/无确认模式下点预设）；单次提交只发出一次"
+    }
+  ],
+  "slots": [],
+  "behaviors": [
+    "组件占满父容器宽度（100%）；内置默认可清空（clearable），可被 XProps 同名字段覆盖",
+    "绑定值优先级（通用优先级的显式例外）：modelValue > XProps.value；未传 modelValue 时回退 XProps.value",
+    "操作按钮：XProps.actions 显式传入时优先（包括显式 null 表示不渲染操作区，不回退默认）；未传时按类型取默认（见 defaults.actionsByType）",
+    "范围占位符：XProps.placeholder 传数组时拆为起止占位符；显式 startPlaceholder/endPlaceholder 优先于数组对应项；选择类型未传时默认 date",
+    "草稿值机制（通用「透传即生效」的显式例外）：面板打开期间预设/点选先更新内部草稿，不立即影响外部绑定；只有底层触发值提交（确认或无确认类型点选）才发出 update:modelValue",
+    "面板关闭时草稿丢弃、恢复为已提交值；外部绑定值变化在面板关闭状态下同步到显示",
+    "面板显隐由组件内部接管（初始关闭，可经 XProps.show 受控）；显隐变化调用 XProps 中的显隐更新回调，两种命名形式均支持函数数组",
+    "值更新回调被拦截转发后仍被调用，完整接收 (value, formattedValue)，支持函数数组",
+    "预设渲染在面板左侧竖排侧栏（右侧分隔线），按钮为小号文字型主色按钮；无预设时侧栏不渲染",
+    "quickPresets 未传取当前类型全部默认预设；传数组按传入 key 顺序过滤（未知 key 忽略）；空数组隐藏全部；预设取值在点击时相对当前时间动态计算",
+    "当前操作按钮含「确认」时点击预设只更新草稿，等确认后提交；无「确认」时点击预设立即提交（与点选同一事件路径）并关闭面板",
+    "格式化值优先取 XProps.valueFormat，其次 XProps.format，最后按类型默认：含 time→yyyy-MM-dd HH:mm:ss、year→yyyy、month→yyyy-MM、其余→yyyy-MM-dd"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；选择类型枚举与预设 key 集合为显式例外，属于契约",
+    "预设侧栏布局在基准实现中依赖对底层面板布局的样式覆写；其他实现可按画像降级为面板底部/顶部预设区，但预设草稿/提交规则必须保证，降级须显式报告",
+    "禁用日期、面板自定义渲染、时区处理等能力不在契约内，经 XProps 按目标库能力使用",
+    "组件不处理字符串日期输入，模型统一为毫秒时间戳",
+    "面板底部（footer）插槽被组件占用渲染预设侧栏，使用者不可覆盖"
+  ],
+  "defaults": {
+    "baseProps": { "clearable": true },
+    "defaultType": "date",
+    "types": ["date", "datetime", "week", "month", "year", "quarter", "daterange", "datetimerange", "monthrange", "yearrange", "quarterrange"],
+    "actionsByType": {
+      "date": null,
+      "datetime": ["clear", "confirm"],
+      "daterange": ["clear", "confirm"],
+      "datetimerange": ["clear", "confirm"],
+      "month": ["confirm"],
+      "monthrange": ["clear", "confirm"],
+      "year": ["confirm"],
+      "yearrange": ["clear", "confirm"],
+      "quarter": ["confirm"],
+      "quarterrange": ["clear", "confirm"],
+      "week": ["confirm"]
+    },
+    "formatByType": {
+      "含time": "yyyy-MM-dd HH:mm:ss",
+      "year": "yyyy",
+      "month": "yyyy-MM",
+      "其余": "yyyy-MM-dd"
+    },
+    "presets": {
+      "date": [
+        { "key": "today", "label": "今天", "value": "今日 00:00" },
+        { "key": "yesterday", "label": "昨天", "value": "昨日 00:00" },
+        { "key": "weekAgo", "label": "一周前", "value": "7 天前当日 00:00" },
+        { "key": "monthAgo", "label": "一个月前", "value": "1 个月前当日 00:00" }
+      ],
+      "datetime": [
+        { "key": "now", "label": "此刻", "value": "当前时刻" },
+        { "key": "todayStart", "label": "今天 00:00", "value": "今日 00:00" },
+        { "key": "yesterdayStart", "label": "昨天 00:00", "value": "昨日 00:00" }
+      ],
+      "week": [
+        { "key": "thisWeek", "label": "本周", "value": "本周起点" },
+        { "key": "lastWeek", "label": "上周", "value": "上周起点" },
+        { "key": "twoWeeksAgo", "label": "两周前", "value": "两周前周起点" }
+      ],
+      "month": [
+        { "key": "thisMonth", "label": "本月", "value": "本月起点" },
+        { "key": "lastMonth", "label": "上月", "value": "上月起点" },
+        { "key": "threeMonthsAgo", "label": "三个月前", "value": "3 个月前月起点" },
+        { "key": "halfYearAgo", "label": "半年前", "value": "6 个月前月起点" }
+      ],
+      "year": [
+        { "key": "thisYear", "label": "今年", "value": "今年起点" },
+        { "key": "lastYear", "label": "去年", "value": "去年起点" },
+        { "key": "twoYearsAgo", "label": "前年", "value": "前年起点" }
+      ],
+      "quarter": [
+        { "key": "thisQuarter", "label": "本季度", "value": "本季度起点" },
+        { "key": "lastQuarter", "label": "上季度", "value": "上季度起点" },
+        { "key": "twoQuartersAgo", "label": "两季度前", "value": "两季度前季度起点" }
+      ],
+      "daterange": [
+        { "key": "today", "label": "今日", "value": "今日 00:00 至今日结束" },
+        { "key": "thisWeek", "label": "本周", "value": "本周起点至本周末" },
+        { "key": "lastWeek", "label": "上周", "value": "上周起点至上周末" },
+        { "key": "thisMonth", "label": "本月", "value": "本月起点至本月末" },
+        { "key": "lastMonth", "label": "上月", "value": "上月起点至上月末" },
+        { "key": "thisYear", "label": "本年", "value": "今年起点至今年末" },
+        { "key": "lastYear", "label": "上年", "value": "去年起点至去年末" }
+      ],
+      "datetimerange": [
+        { "key": "last30Minutes", "label": "30min", "value": "当前−30分钟 至 当前" },
+        { "key": "last1Hour", "label": "1h", "value": "当前−60分钟 至 当前" },
+        { "key": "today/thisWeek/lastWeek/thisMonth/lastMonth/thisYear/lastYear", "label": "同 daterange", "value": "同 daterange 对应整段起止" }
+      ],
+      "monthrange": [
+        { "key": "last3Months", "label": "近三个月", "value": "3 个月前月起点 至 本月起点" },
+        { "key": "last6Months", "label": "近半年", "value": "6 个月前月起点 至 本月起点" },
+        { "key": "thisYear", "label": "本年", "value": "今年 1 月起点 至 12 月起点" },
+        { "key": "lastYear", "label": "上年", "value": "去年 1 月起点 至 12 月起点" }
+      ],
+      "yearrange": [
+        { "key": "last2Years", "label": "近两年", "value": "去年起点 至 今年起点" },
+        { "key": "last3Years", "label": "近三年", "value": "2 年前起点 至 今年起点" },
+        { "key": "last5Years", "label": "近五年", "value": "4 年前起点 至 今年起点" }
+      ],
+      "quarterrange": [
+        { "key": "thisYear", "label": "本年", "value": "今年起点至今年末" },
+        { "key": "lastYear", "label": "上年", "value": "去年起点至去年末" }
+      ]
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "默认渲染（date）点选某日", "expect": "立即触发 update:modelValue，载荷为该日 00:00 时间戳；无操作按钮区" },
+    { "id": 2, "scene": "type=datetime 面板选择后点确认", "expect": "确认后触发 update:modelValue；确认前外部值不变" },
+    { "id": 3, "scene": "同时传 modelValue 与 XProps.value", "expect": "显示 modelValue 的值（modelValue 优先，含 null）" },
+    { "id": 4, "scene": "仅传 XProps.value + 值更新回调（旧写法）", "expect": "正常受控显示；提交后原回调被调用且参数为 (value, formattedValue)" },
+    { "id": 5, "scene": "点击清空", "expect": "值为 null，触发 update:modelValue(null)" },
+    { "id": 6, "scene": "date 类型点击「今天」预设", "expect": "立即提交今日 00:00 并关闭面板（无确认按钮）" },
+    { "id": 7, "scene": "daterange 类型点击「本月」预设后点确认", "expect": "点击预设仅更新面板显示，确认后 update:modelValue 载荷为本月起止时间戳对" },
+    { "id": 8, "scene": "有确认按钮时点预设后直接关闭面板（不确认）", "expect": "外部值不变，重新打开面板恢复已提交值" },
+    { "id": 9, "scene": "quickPresets=['last1Hour','last30Minutes'] + datetimerange", "expect": "侧栏按传入顺序只渲染 1h、30min 两项" },
+    { "id": 10, "scene": "quickPresets=[]", "expect": "预设侧栏不渲染" },
+    { "id": 11, "scene": "quickPresets 含未知 key", "expect": "未知 key 忽略，其余按序渲染" },
+    { "id": 12, "scene": "XProps.actions=null", "expect": "不渲染操作按钮区（不回退类型默认）" },
+    { "id": 13, "scene": "XProps.placeholder=['开始','结束'] + daterange", "expect": "起止输入框分别显示「开始」「结束」；显式 startPlaceholder 优先" },
+    { "id": 14, "scene": "XProps.show 受控 + 显隐更新回调", "expect": "显隐跟随传入值；变化时原回调被调用（支持函数数组）" },
+    { "id": 15, "scene": "datetimerange 点击 30min 预设（有确认）", "expect": "草稿为 [当前−30分钟, 当前]，确认后提交" },
+    { "id": 16, "scene": "面板打开时外部 modelValue 变化", "expect": "面板内草稿不被外部覆盖；关闭后显示同步为新值" }
+  ],
+  "notes": [
+    "参考实现 api.md 称「统一最小宽度」，源码仅设置宽度 100%，无最小宽度约束；契约以源码为准",
+    "api.md 的 type 常用值只列了 4 种，源码支持全部 11 种类型（含 week/quarter/monthrange/yearrange/quarterrange）；契约按源码收录",
+    "预设侧栏的位置覆写依赖基准库面板的网格布局类名，属实现细节；契约约束「预设竖排侧栏 + 草稿/提交规则」行为，布局形态允许按画像降级",
+    "格式化值内部把 yyyy/dd 记法转换为日期库大写记法后格式化，属实现细节",
+    "P0 分级但实现复杂度较高（草稿值/显隐接管/预设系统），生成实现须完整覆盖草稿与提交行为"
+  ]
+}

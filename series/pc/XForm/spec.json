@@ -1,0 +1,180 @@
+{
+  "name": "XForm",
+  "series": "pc",
+  "tier": "P1",
+  "description": "配置驱动的动态表单，统一字段渲染、栅格布局、校验兜底与重置",
+  "reference": "FrontCore/src/components/ui/XForm",
+  "props": [
+    {
+      "name": "modelValue",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "model": true,
+      "semantic": "双向绑定值，key 与 field.key 对应的表单数据对象"
+    },
+    {
+      "name": "fields",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": [],
+      "required": false,
+      "semantic": "字段配置数组，结构见 defaults.fieldShape（key/label/type/span/tooltip/fieldProps/quickPresets/upload/waterMark）"
+    },
+    {
+      "name": "column",
+      "type": "number",
+      "default": "$undefined",
+      "required": false,
+      "semantic": "每行列数快捷配置：默认 span = max(1, floor(24/column))，最小 1；未传时默认每字段占 6 栅格；field.span 可单独覆盖"
+    },
+    {
+      "name": "rules",
+      "type": "object",
+      "default": "$undefined",
+      "required": false,
+      "semantic": "校验规则对象，key 与 field.key 对应；组件自动补充默认触发时机与数字类型；规则对象结构跟随目标校验库"
+    },
+    {
+      "name": "gap",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "semantic": "是否启用栅格行间距；false 时行间距为 0（列间距保留）"
+    },
+    {
+      "name": "labelPlacement",
+      "type": "enum",
+      "values": ["left", "top"],
+      "default": "$undefined",
+      "required": false,
+      "semantic": "标签位置；未传时内置默认 top；XProps.labelPlacement 优先"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层表单属性（尺寸、禁用、校验反馈等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "update:modelValue",
+      "payload": "object（完整表单数据副本）",
+      "semantic": "任一字段更新时发出完整数据对象；reset() 恢复初始值时也发出"
+    }
+  ],
+  "slots": [
+    {
+      "name": "{field.key}",
+      "semantic": "type=slot 或 type=upload 时的同名自定义内容；slot 类型自动隐藏该项标签；upload 类型用于覆盖上传触发区",
+      "scopedProps": ["field", "value", "update"],
+      "reactEquivalent": "renderField({ field, value, update })"
+    },
+    {
+      "name": "{field.key}Option",
+      "semantic": "checkbox 字段选项内容自定义；默认渲染选项 label",
+      "scopedProps": ["option"],
+      "reactEquivalent": "renderCheckboxOption({ option })"
+    }
+  ],
+  "behaviors": [
+    "内部维护本地响应式模型：字段更新先写本地再发出 update:modelValue（保证校验读到最新值）；外部 modelValue 深度变化时同步到本地，并删除新对象中不存在的旧字段",
+    "24 列栅格布局；默认每字段占 6 列（一行 4 个），checkbox/title 默认整行；column 推算 span = max(1, floor(24/max(1, column)))；field.span 显式值优先",
+    "标签默认在字段上方（top）；优先级 XProps.labelPlacement > labelPlacement prop > 内置默认；gap=true 时栅格间距 1rem，false 时行间距 0、列间距 1rem",
+    "input（默认）渲染文本输入框（XInput 行为），未显式传占位符时默认「请输入{label}」",
+    "number 渲染数字输入框；未显式传占位符时默认隐藏步进按钮、可清空、占位符「请选择{label}」（源码如此）；显式传入占位符时不再注入上述默认",
+    "select/treeSelect/cascader 渲染对应选择组件，未显式传占位符时默认「请选择{label}」，选项经字段级逃生舱 options 传入；datepicker 渲染日期选择组件（XDatePicker 行为），quickPresets 透传，不注入默认占位符",
+    "radio 渲染单选组（选项经字段级逃生舱 options）；switch 渲染开关",
+    "checkbox 整行、选项两列网格；顶部显示「当前已选择 N 个」与全选框；全选只统计未禁用选项，部分选中呈半选态，无可用选项时全选禁用；取消全选保留不在选项列表中的已选值；选项文本超长省略并悬停提示完整内容；支持 {key}Option 插槽",
+    "upload 渲染上传组件（XUpload 行为）；autoUpload 取 field.upload.autoUpload 默认 false（仅选择文件）；waterMark 与当前表单数据作为水印上下文传入；{key} 插槽可覆盖上传触发区",
+    "slot 渲染 {key} 同名插槽（作用域 field/value/update），隐藏该项标签；title 渲染整行分组标题（带前缀装饰的大号标题），不生成表单项、不参与数据与校验",
+    "selectCoordinates 渲染坐标输入框 +「地图选点」按钮；值为「经度,纬度」字符串；默认占位符「请输入经度,纬度」；地图弹窗点击移动选点标记，确认后坐标保留 6 位小数回填；手动输入的合法坐标（经度 −180~180、纬度 −90~90）作为下次打开地图的初始中心，否则用默认中心；自动追加格式校验（仅「数字,数字」，支持负数与小数，空值放行）",
+    "tooltip 配置后标签旁渲染信息图标悬停提示；未配置 tooltip 但配置 waterMark 时展示水印说明（可解析出字段列表时为「图片将添加以下水印信息：…」，否则「上传图片时将自动添加水印」）；tooltip 优先",
+    "规则兜底：number 字段规则自动补数字类型；未显式指定触发时机时按类型补默认（input→输入时；selectCoordinates→输入+变更；number/select/treeSelect/cascader/datepicker/radio/checkbox/switch/upload→变更时；slot/title 无默认）；显式设置优先；规则数组只处理第一条的触发时机兜底",
+    "selectCoordinates 字段在已有规则后追加坐标格式校验（提示「请输入正确的坐标格式，例如：120.2,30.3」）；无任何规则时不向底层传规则对象",
+    "初始值快照在组件创建时对 modelValue 深拷贝（仅 JSON 可序列化值）；reset() 用快照替换本地模型、发出 update:modelValue 并清除校验状态；后续外部回填不改变快照",
+    "命令式方法（expose）：validate() 全字段校验返回 Promise；restoreValidation() 清除校验状态不清数据；reset() 恢复初始快照并清除校验"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；fields 结构与规则兜底行为为显式例外，属于契约",
+    "P1 核心能力（必须保证）：fields 配置渲染（input/number/select/treeSelect/cascader/datepicker/radio/checkbox/switch/slot/title）、v-model 完整数据更新、24 栅格与 column/span、默认占位符、规则触发时机/类型兜底、validate/restoreValidation/reset、tooltip 提示",
+    "P1 可降级能力（缺失必须显式报告）：upload 字段自动上传/水印/压缩链路（依赖项目统一上传接口与图片处理工具）、selectCoordinates 地图选点（依赖地图 SDK，可降级为仅手动输入+格式校验）、checkbox 全选统计条、{key}Option 选项插槽、深层字段自定义渲染",
+    "校验规则的具体表达格式（规则对象结构）跟随目标校验库，契约只保证兜底行为与 key 对应关系",
+    "组件不发起业务请求（上传字段的统一上传除外，见 XUpload 契约）"
+  ],
+  "defaults": {
+    "baseProps": { "labelPlacement": "top" },
+    "gridCols": 24,
+    "defaultSpan": 6,
+    "fullRowTypes": ["checkbox", "title"],
+    "gridGap": "1rem",
+    "gapFalse": "0 1rem",
+    "defaultTrigger": {
+      "input": ["input"],
+      "selectCoordinates": ["input", "change"],
+      "number": ["change"],
+      "select": ["change"],
+      "treeSelect": ["change"],
+      "cascader": ["change"],
+      "datepicker": ["change"],
+      "radio": ["change"],
+      "checkbox": ["change"],
+      "switch": ["change"],
+      "upload": ["change"]
+    },
+    "placeholder": {
+      "input": "请输入{label}",
+      "number": "请选择{label}",
+      "select": "请选择{label}",
+      "selectCoordinates": "请输入经度,纬度"
+    },
+    "coordinatePattern": "两个可带负号和小数的数字，英文逗号分隔",
+    "coordinateMessage": "请输入正确的坐标格式，例如：120.2,30.3",
+    "coordinateMapDefaultCenter": [120.2, 30.3],
+    "uploadAutoUploadDefault": false,
+    "fieldShape": {
+      "key": "string（必填，字段标识/数据属性名/校验路径/自定义插槽名）",
+      "label": "string（必填，标签文本；title 类型为分组标题）",
+      "type": "input|number|select|treeSelect|cascader|selectCoordinates|datepicker|radio|checkbox|switch|upload|slot|title（可选，默认 input）",
+      "span": "number（可选，栅格列数；checkbox/title 默认 24，其余默认 6 或 column 推算）",
+      "tooltip": "string（可选，标签旁悬停提示）",
+      "fieldProps": "object（可选，字段级逃生舱，透传给对应控件；选项类经 options 传入；基准实现字段名带库前缀，生成实现由画像定名）",
+      "quickPresets": "string[]（可选，datepicker 专用预设 key）",
+      "upload": "object（可选，upload 专用：autoUpload 默认 false/fieldName/data/resolveUrl/config）",
+      "waterMark": "object（可选，upload 专用：title/fields/config 水印配置）"
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "传入 fields（input/select/number）+ v-model", "expect": "按类型渲染控件，标签在上方，默认一行 4 个（span 6）" },
+    { "id": 2, "scene": "编辑任一字段", "expect": "触发 update:modelValue，载荷为含最新值的完整数据对象" },
+    { "id": 3, "scene": "input/select 字段未传占位符", "expect": "分别显示「请输入{label}」「请选择{label}」；显式传入时以外部为准" },
+    { "id": 4, "scene": "column=3", "expect": "各字段默认 span=8；field.span 显式值仍优先" },
+    { "id": 5, "scene": "column=5", "expect": "span=floor(24/5)=4（向下取整，最小 1）" },
+    { "id": 6, "scene": "checkbox 字段默认渲染", "expect": "占整行、选项两列；顶部显示已选数量与全选框" },
+    { "id": 7, "scene": "checkbox 勾选部分可用选项后点全选/取消全选", "expect": "全选选中全部未禁用选项（半选态正确）；取消全选保留不在选项列表中的已选值" },
+    { "id": 8, "scene": "title 字段", "expect": "整行分组标题，不生成表单项、不进入数据与校验" },
+    { "id": 9, "scene": "slot 字段 + 同名插槽", "expect": "渲染插槽内容（作用域 field/value/update），该项标签隐藏；调用 update 更新数据" },
+    { "id": 10, "scene": "number 字段 rules 只写 required", "expect": "校验按数字类型进行（自动补 type），触发时机为变更时" },
+    { "id": 11, "scene": "input 字段规则未写触发时机", "expect": "输入时即触发校验（默认 trigger）" },
+    { "id": 12, "scene": "selectCoordinates 输入 \"abc\" 后校验", "expect": "校验失败，提示坐标格式错误；输入 \"120.2,30.3\" 通过" },
+    { "id": 13, "scene": "selectCoordinates 地图选点确认", "expect": "值回填为 6 位小数「经度,纬度」；再次打开地图以已选坐标为中心" },
+    { "id": 14, "scene": "upload 字段默认（不配 autoUpload）", "expect": "仅选择文件不发请求；autoUpload=true 时走统一上传（含水印/压缩，若配置）" },
+    { "id": 15, "scene": "配置 tooltip / 仅配置 waterMark", "expect": "标签旁信息图标悬停分别显示 tooltip 文案 / 水印说明；两者都配时 tooltip 优先" },
+    { "id": 16, "scene": "调用 reset()", "expect": "数据恢复首次挂载快照、发出 update:modelValue、校验状态清除" },
+    { "id": 17, "scene": "外部用同一对象回填不同记录（删除部分 key）", "expect": "本地模型同步且删除不存在的旧字段" },
+    { "id": 18, "scene": "labelPlacement=\"left\" 且 XProps.labelPlacement=\"top\"", "expect": "生效 top（XProps 优先）" },
+    { "id": 19, "scene": "gap=false", "expect": "行间无垂直间距，列间距保留" },
+    { "id": 20, "scene": "调用 validate() / restoreValidation()", "expect": "全字段校验返回 Promise / 校验提示清除且数据不变" }
+  ],
+  "notes": [
+    "参考实现 api.md 称 number 字段默认占位符为「请输入{label}」，源码为「请选择{label}」（且仅在未显式传占位符时连同隐藏步进按钮、可清空一起注入）；契约以源码为准",
+    "api.md 的默认触发时机表遗漏 treeSelect/cascader/switch/selectCoordinates；源码均有默认（前三者变更时，坐标为输入+变更）；契约按源码收录",
+    "api.md 称 title「带底部分隔线」，源码为带前缀装饰的大号标题组件 + 底部外边距，无分隔线元素；契约按源码描述",
+    "api.md 称 upload 字段「单文件统一限制 20MB、accept 含 image/* 时额外图片校验、onBeforeUpload 在通用校验后执行」：源码将字段级属性原样传给 XUpload，由 XUpload 的默认 maxSizeMB=20 与 accept/onBeforeUpload 逻辑实现，行为成立但实现位置在 XUpload；契约在 XUpload 侧约束",
+    "字段级透传对象在源码中使用库前缀命名，契约正文以「字段级逃生舱」描述，生成实现的字段名由画像决定（建议 fieldProps），属待决策项",
+    "初始值快照的深拷贝不处理 Date/Map/Set 等特殊类型，表单数据以 JSON 可序列化值为主"
+  ]
+}

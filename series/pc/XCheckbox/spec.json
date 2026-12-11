@@ -1,0 +1,84 @@
+{
+  "name": "XCheckbox",
+  "series": "pc",
+  "tier": "P0",
+  "description": "复选框组，options 驱动多选并统一双向绑定",
+  "reference": "FrontCore/src/components/ui/XCheckbox",
+  "props": [
+    {
+      "name": "modelValue",
+      "type": "array",
+      "of": { "type": "union", "of": { "types": ["string", "number"] } },
+      "default": [],
+      "required": false,
+      "model": true,
+      "semantic": "双向绑定值，已选中的选项 value 数组（元素为 string | number）"
+    },
+    {
+      "name": "options",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": [],
+      "required": false,
+      "semantic": "选项数组，结构见 defaults.optionShape（label/value/disabled）"
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "semantic": "禁用整组；与 XProps.disabled 任一为真即禁用"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层选项组属性（尺寸、最少/最多选择数等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "update:modelValue",
+      "payload": "Array<string|number>",
+      "semantic": "勾选状态变化时触发，载荷为最新的选中 value 数组"
+    }
+  ],
+  "slots": [],
+  "behaviors": [
+    "按 options 顺序渲染复选框；选项横向排列、可换行，间距统一（基准 12px）",
+    "选中值数组包含哪些 value，对应选项即勾选；勾选/取消后触发 update:modelValue",
+    "绑定值优先级（通用优先级的显式例外）：modelValue > XProps.value；XProps 中的值更新回调不会接到更新（绑定由组件接管）",
+    "整组禁用取 disabled prop 与 XProps.disabled 的逻辑或：任一为真即整组禁用（XProps.disabled=false 不能解除 disabled prop 的禁用）",
+    "选项级 disabled 单独禁用该选项，不影响其他选项",
+    "其余 XProps 字段覆盖内置默认值（当前无内置默认属性）后透传底层选项组"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；options 结构（label/value/disabled）为契约保证的数据结构",
+    "不提供插槽与命令式方法（expose）；选项自定义渲染不在契约内",
+    "全选/半选、纵向排列等能力不在契约内，经 XProps 按目标库能力使用或由使用者自行组合"
+  ],
+  "defaults": {
+    "baseProps": {},
+    "optionGap": 12,
+    "optionShape": {
+      "label": "string（必填，选项显示文本）",
+      "value": "string | number（必填，选项值）",
+      "disabled": "boolean（可选，单独禁用）"
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "传入 options 默认渲染", "expect": "按顺序渲染复选框，横向排列可换行，均未勾选（modelValue 默认 []）" },
+    { "id": 2, "scene": "勾选某选项", "expect": "触发 update:modelValue，载荷数组包含该选项 value" },
+    { "id": 3, "scene": "取消勾选", "expect": "载荷数组不再包含该 value" },
+    { "id": 4, "scene": "options 中某项 disabled=true", "expect": "该选项禁用，其余可正常勾选" },
+    { "id": 5, "scene": "disabled=true", "expect": "整组禁用，勾选不触发更新" },
+    { "id": 6, "scene": "disabled=false 且 XProps.disabled=true", "expect": "整组仍禁用（任一为真即禁用）" },
+    { "id": 7, "scene": "同时传 modelValue 与 XProps.value", "expect": "勾选状态以 modelValue 为准" },
+    { "id": 8, "scene": "不传 options", "expect": "不渲染任何复选框，无报错" }
+  ],
+  "notes": [
+    "参考实现内置默认透传属性为空对象，无额外默认行为；契约如实记录"
+  ]
+}

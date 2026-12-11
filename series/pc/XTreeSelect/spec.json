@@ -1,0 +1,78 @@
+{
+  "name": "XTreeSelect",
+  "series": "pc",
+  "tier": "P0",
+  "description": "树形选择器，统一双向绑定与默认过滤/清空，用于组织/区域等树数据",
+  "reference": "FrontCore/src/components/ui/XTreeSelect",
+  "props": [
+    {
+      "name": "modelValue",
+      "type": "union",
+      "of": { "types": ["string", "number", "array", "null"] },
+      "default": "$undefined",
+      "required": false,
+      "model": true,
+      "semantic": "双向绑定值，对应节点 key；多选为 key 数组；null 是受控空值"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层树选择器属性（options、multiple、checkable、cascade、异步加载、placeholder、disabled、loading 等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "update:modelValue",
+      "payload": "string | number | Array<string|number> | null",
+      "semantic": "选择变化时触发；单次底层更新只发出一次；清空后载荷为 null"
+    }
+  ],
+  "slots": [
+    {
+      "name": "(dynamic)",
+      "semantic": "使用者传入的所有插槽按底层同名插槽原样透传（如空态插槽），作用域参数保留；插槽名集合跟随目标库",
+      "reactEquivalent": "render prop（由画像定名）"
+    }
+  ],
+  "behaviors": [
+    "组件占满父容器宽度（100%）",
+    "内置默认可清空（clearable）、可关键字过滤（filterable），可被 XProps 同名字段覆盖",
+    "绑定值优先级（通用优先级的显式例外）：modelValue > XProps.value；显式传入的 modelValue（包括 null）优先生效，未传时回退 XProps.value",
+    "值更新回调被拦截转发为 update:modelValue，同时原回调仍被调用；两种命名形式均支持，支持单函数或函数数组，参数完整转发 (value, option, meta)",
+    "多选值为节点 key 数组；勾选（checkable）、级联（cascade）、勾选策略等行为遵循 XProps 配置，组件不在模式切换时擅自修改业务值，调用方应同步单选/多选模型形状",
+    "清空后值为 null（受控空值）",
+    "插槽按使用者传入的名称与作用域原样透传底层"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；options 结构（key/label/children/disabled）为显式例外，属于契约保证",
+    "勾选、级联勾选策略、异步加载（onLoad）、虚拟滚动、字段重命名等能力不在契约内，经 XProps 按目标库能力使用",
+    "插槽名集合跟随目标库，跨库不保证同名插槽存在"
+  ],
+  "defaults": {
+    "baseProps": { "clearable": true, "filterable": true },
+    "optionShape": {
+      "key": "string | number（必填，节点唯一标识）",
+      "label": "string（必填，节点显示文本）",
+      "children": "同结构节点数组（可选，构成层级）",
+      "disabled": "boolean（可选，禁用该节点）"
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "传入 options 树 + v-model 选择叶子节点", "expect": "触发 update:modelValue，载荷为该节点 key" },
+    { "id": 2, "scene": "同时传 modelValue 与 XProps.value", "expect": "显示 modelValue 的值（modelValue 优先，含 null）" },
+    { "id": 3, "scene": "仅传 XProps.value + 值更新回调（旧写法）", "expect": "正常受控显示；选择后原回调被调用且参数为 (value, option, meta)" },
+    { "id": 4, "scene": "默认渲染后输入关键字", "expect": "树节点按关键字过滤（内置 filterable）" },
+    { "id": 5, "scene": "XProps.filterable=false", "expect": "过滤关闭" },
+    { "id": 6, "scene": "选中后点击清空", "expect": "值为 null，触发 update:modelValue(null)" },
+    { "id": 7, "scene": "多选+勾选模式（经 XProps）勾选两个节点", "expect": "update:modelValue 载荷为 key 数组" },
+    { "id": 8, "scene": "单选/多选模式切换", "expect": "组件不改写业务值，模型形状由调用方同步" },
+    { "id": 9, "scene": "值更新回调传函数数组（两种命名形式）", "expect": "每个回调都被调用且参数完整，update:modelValue 只发出一次" },
+    { "id": 10, "scene": "传入空态等底层支持的具名插槽", "expect": "内容按同名插槽透传，作用域参数保留" }
+  ],
+  "notes": [
+    "api.md 与源码一致；meta 的内部结构（操作类型、节点）跟随目标库，契约只保证参数完整转发"
+  ]
+}

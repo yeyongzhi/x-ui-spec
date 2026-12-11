@@ -1,0 +1,79 @@
+{
+  "name": "XInput",
+  "series": "pc",
+  "tier": "P0",
+  "description": "文本输入框，统一双向绑定、默认清空与空值规范化",
+  "reference": "FrontCore/src/components/ui/XInput",
+  "props": [
+    {
+      "name": "modelValue",
+      "type": "union",
+      "of": { "types": ["string", "number", "array", "null"] },
+      "default": "$undefined",
+      "required": false,
+      "model": true,
+      "semantic": "双向绑定值：string | number | [string, string] | null；数字按文本显示，成对文本用于双输入框模式，null 是受控空值"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：透传底层输入框属性（placeholder、type、disabled、maxlength 等）"
+    }
+  ],
+  "events": [
+    {
+      "name": "update:modelValue",
+      "payload": "string | [string, string]",
+      "semantic": "输入/清空后触发；底层输出 null 时统一规范化为空字符串；单次底层更新只发出一次"
+    }
+  ],
+  "slots": [
+    {
+      "name": "prefix",
+      "semantic": "输入框头部内容，仅在传入时透传给底层同名插槽",
+      "reactEquivalent": "renderPrefix"
+    },
+    {
+      "name": "suffix",
+      "semantic": "输入框尾部内容，仅在传入时透传给底层同名插槽",
+      "reactEquivalent": "renderSuffix"
+    }
+  ],
+  "behaviors": [
+    "组件占满父容器宽度（100%）",
+    "内置默认可清空（clearable），可被 XProps 同名字段覆盖",
+    "绑定值优先级（通用优先级的显式例外）：modelValue > XProps.value；未传 modelValue 时回退 XProps.value，数字类型的 modelValue 转为字符串后交给底层显示",
+    "XProps 中的值更新回调被拦截转发为 update:modelValue，同时原回调仍被调用；两种回调命名形式均支持，且支持单函数或函数数组",
+    "值更新回调完整接收 (规范化后的值, 更新元信息) 两个参数；元信息结构跟随目标库（含更新来源标记）",
+    "底层输出 null 时，update:modelValue 与外部回调收到的都是空字符串 ''",
+    "prefix/suffix 插槽仅在使用者传入时才向底层转发，不传则不占用底层插槽",
+    "其余 XProps 字段覆盖内置默认值后整体透传底层输入框"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围",
+    "输入模式（textarea、password、成对输入等）、字数统计、自动尺寸等能力不在契约内，经 XProps 按目标库能力使用",
+    "更新元信息（meta）的内部结构跟随目标库，契约只保证回调参数完整转发"
+  ],
+  "defaults": {
+    "baseProps": { "clearable": true },
+    "nullNormalize": ""
+  },
+  "acceptance": [
+    { "id": 1, "scene": "v-model 绑定后输入文本", "expect": "触发 update:modelValue，载荷为输入文本" },
+    { "id": 2, "scene": "modelValue 传数字 123", "expect": "输入框显示文本 \"123\"" },
+    { "id": 3, "scene": "点击清空", "expect": "触发 update:modelValue('')（null 规范化为空串）" },
+    { "id": 4, "scene": "同时传 modelValue 与 XProps.value", "expect": "显示 modelValue 的值（modelValue 优先）" },
+    { "id": 5, "scene": "仅传 XProps.value + 值更新回调（旧写法）", "expect": "正常受控显示；输入后原回调被调用且参数为 (规范化值, meta)" },
+    { "id": 6, "scene": "默认渲染", "expect": "出现清空入口（内置 clearable）；XProps.clearable=false 时关闭" },
+    { "id": 7, "scene": "值更新回调传函数数组（两种命名形式各一组）", "expect": "每个回调都被调用且参数完整，update:modelValue 只发出一次" },
+    { "id": 8, "scene": "传入 prefix/suffix 插槽", "expect": "内容渲染在输入框头部/尾部；不传则不渲染" },
+    { "id": 9, "scene": "放入固定宽度容器", "expect": "输入框占满容器宽度（100%）" }
+  ],
+  "notes": [
+    "参考实现 api.md 称「统一最小宽度」，源码仅设置宽度 100%，无最小宽度约束；契约以源码为准",
+    "modelValue 类型中的 number 仅为兼容输入（显示时转字符串），输出值不含 number"
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "name": "XRadioBox",
+  "series": "pc",
+  "tier": "P0",
+  "description": "胶囊按钮式单选组，原生实现，适合轻量筛选",
+  "reference": "FrontCore/src/components/ui/XRadioBox",
+  "props": [
+    {
+      "name": "modelValue",
+      "type": "union",
+      "of": { "types": ["string", "number"] },
+      "default": "$undefined",
+      "required": false,
+      "model": true,
+      "semantic": "双向绑定值，当前选中项 value；未传/未匹配时无选中项"
+    },
+    {
+      "name": "options",
+      "type": "array",
+      "of": { "type": "object" },
+      "default": [],
+      "required": false,
+      "semantic": "选项数组，结构见 defaults.optionShape（label/value/disabled）"
+    },
+    {
+      "name": "size",
+      "type": "enum",
+      "values": ["small", "medium", "large"],
+      "default": "medium",
+      "required": false,
+      "semantic": "尺寸，控制选项内边距与字号（固定值，不跟随全局尺寸）"
+    },
+    {
+      "name": "block",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "semantic": "是否撑满父容器宽度；开启后各选项等分宽度"
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "semantic": "整组禁用"
+    },
+    {
+      "name": "XProps",
+      "type": "object",
+      "default": {},
+      "required": false,
+      "escapeHatch": true,
+      "semantic": "逃生舱：本组件无底层库组件，XProps 当前不产生任何效果（保留统一契约）"
+    }
+  ],
+  "events": [
+    {
+      "name": "update:modelValue",
+      "payload": "string | number",
+      "semantic": "选中值变化时触发"
+    },
+    {
+      "name": "change",
+      "payload": "string | number",
+      "semantic": "与 update:modelValue 同时触发，载荷相同"
+    }
+  ],
+  "slots": [],
+  "behaviors": [
+    "选项渲染为胶囊形按钮（圆角全径、无边框），横向排列，间距统一（基准 8px）",
+    "选中项使用主题主色背景 + 白色文字；未选中项使用主题动作色浅底 + 次级文字色，悬停时文字色加深；随明暗主题自动适配",
+    "点击未选中的可用选项：先触发 update:modelValue，再触发 change，载荷均为该选项 value",
+    "点击当前已选中项、整组禁用或选项禁用时，不触发任何事件",
+    "disabled=true 时整组不可交互并降低透明度（基准 60%）；禁用选项自身透明度更低（基准 50%）且指针为禁用样式",
+    "语义上为单选组（radiogroup / radio 角色），选中项带选中态无障碍标记",
+    "尺寸只影响内边距与字号：small/medium/large 逐级增大；block 开启时容器占满宽度、各选项等分",
+    "无底层库组件，XProps 不参与合并、不产生效果"
+  ],
+  "boundaries": [
+    "XProps 内容跨库不一致：内部属性跟随目标组件库，不属于跨库一致性保证范围；本组件参考实现为原生元素、无底层库组件，XProps 当前无透传目标（保留逃生舱以维持统一契约）",
+    "不提供插槽、命令式方法（expose）与图标选项；需要图标分段选择时使用 XSegmented",
+    "不支持取消选中（点击已选中项无操作），无「清空为未选中」入口"
+  ],
+  "defaults": {
+    "optionGap": 8,
+    "disabledOpacity": { "group": 0.6, "option": 0.5 },
+    "selectedColors": { "background": "主题主色", "text": "#fff" },
+    "optionShape": {
+      "label": "string（必填，选项显示文本）",
+      "value": "string | number（必填，选项值）",
+      "disabled": "boolean（可选，单独禁用）"
+    }
+  },
+  "acceptance": [
+    { "id": 1, "scene": "传入 options 默认渲染", "expect": "胶囊按钮横向排列，均未选中（modelValue 默认 undefined）" },
+    { "id": 2, "scene": "点击某未选中选项", "expect": "依次触发 update:modelValue 与 change，载荷为该选项 value" },
+    { "id": 3, "scene": "再次点击当前已选中项", "expect": "不触发任何事件，选中状态不变" },
+    { "id": 4, "scene": "选中项与未选中项外观", "expect": "选中项主题主色背景白字；未选中项动作色浅底，随明暗主题适配" },
+    { "id": 5, "scene": "options 中某项 disabled=true，点击该项", "expect": "不触发事件；该项呈禁用样式" },
+    { "id": 6, "scene": "disabled=true", "expect": "整组不可交互、透明度降低，点击不触发事件" },
+    { "id": 7, "scene": "block=true", "expect": "容器占满父宽度，各选项等分宽度" },
+    { "id": 8, "scene": "size=\"small\" / \"large\"", "expect": "选项内边距与字号相应变小/变大，默认 medium" },
+    { "id": 9, "scene": "传入 XProps 任意字段", "expect": "不产生效果（无底层透传目标），组件行为不变" }
+  ],
+  "notes": [
+    "api.md 与源码一致；api.md 提到「适合移动端」，本契约仍归 pc 系列（系列归属由仓库划分决定）",
+    "尺寸内边距/字号的具体像素值属实现细节（基准为 Tailwind 类），契约只约束三档递增行为"
+  ]
+}
