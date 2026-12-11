@@ -12,34 +12,34 @@
 | XButton | P0 | 已完成 | 简单语义组件、XProps、全局尺寸联动 |
 | XSelect | P0 | 已完成 | 枚举映射、v-model、options 数据契约 |
 | XDataTable | P1 | 已完成 | 分页/列渲染/slots/渲染函数跨框架差异 |
-| XApprovalTimeLine | P1 | 待迁移 | 审批流时间线，业务复合组件 |
-| XCard | P0 | 待迁移 | |
-| XCascader | P0 | 待迁移 | 级联选择，v-model |
-| XCharts | P1 | 待迁移 | 图表，能力子集需明确 |
-| XCheckbox | P0 | 待迁移 | |
-| XCopyText | P0 | 待迁移 | |
-| XDatePicker | P0 | 待迁移 | |
-| XDetail | P1 | 待迁移 | 详情描述复合组件 |
-| XDialog | P0 | 待迁移 | |
-| XDrawer | P0 | 待迁移 | |
-| XEmpty | P0 | 待迁移 | |
-| XFilePreview | P1 | 待迁移 | 文件预览，能力子集需明确 |
-| XFilePreviewDialog | P1 | 待迁移 | 依赖 XFilePreview |
-| XForm | P1 | 待迁移 | 表单，能力子集需明确 |
-| XIcon | P0 | 待迁移 | 图标集基准 Lucide |
-| XImage | P0 | 待迁移 | |
-| XImagePreviewDialog | P0 | 待迁移 | |
-| XInput | P0 | 待迁移 | |
-| XLoading | P0 | 待迁移 | |
-| XRadio | P0 | 待迁移 | |
-| XRadioBox | P0 | 待迁移 | |
-| XSearchForm | P1 | 待迁移 | 依赖 XForm |
-| XSegmented | P0 | 待迁移 | |
-| XText | P0 | 待迁移 | |
-| XTitle | P0 | 待迁移 | |
-| XTooltip | P0 | 待迁移 | |
-| XTreeSelect | P0 | 待迁移 | |
-| XUpload | P1 | 待迁移 | 上传，能力子集需明确 |
+| XApprovalTimeLine | P1 | 已完成 | 节点数据结构入契约；自动查询为 P1 可降级能力 |
+| XCard | P0 | 已完成 | attrs 落根容器，底层卡片事件需经 XProps 回调 |
+| XCascader | P0 | 已完成 | v-model；options 结构入契约 |
+| XCharts | P1 | 已完成 | option 为库相关内容；自动区间缩放为 P1 可降级能力 |
+| XCheckbox | P0 | 已完成 | 禁用合并为逻辑或（显式例外） |
+| XCopyText | P0 | 已完成 | 剪贴板 API 优先降级；copy-success/copy-error 事件 |
+| XDatePicker | P0 | 已完成 | 11 种 type；草稿值确认提交机制；预设侧栏位置可降级 |
+| XDetail | P1 | 已完成 | fields/data 结构入契约；图片/附件字段可降级 |
+| XDialog | P0 | 已完成 | 关闭拦截仅 close 路径；ESC/遮罩不可阻止（显式边界） |
+| XDrawer | P0 | 已完成 | 无内置按钮，confirm/cancel 经 footer 作用域回调 |
+| XEmpty | P0 | 已完成 | 纯自绘，无底层库组件 |
+| XFilePreview | P1 | 已完成 | 格式子集入契约；text 扩展名与弹窗版不一致（待决策） |
+| XFilePreviewDialog | P1 | 已完成 | 依赖 XFilePreview；不支持类型自动关闭 |
+| XForm | P1 | 已完成 | 字段级逃生舱建议命名 fieldProps（待决策）；trigger 表以源码为准 |
+| XIcon | P0 | 已完成 | 名称解析或直渲组件；悬浮色变量以源码为准 |
+| XImage | P0 | 已完成 | 边框不随暗色变化（待决策）；点击新标签开原图 |
+| XImagePreviewDialog | P0 | 已完成 | 原生 img 实现；下载不带登录态（待决策） |
+| XInput | P0 | 已完成 | width:100%，无 min-width（api.md 差异已记录） |
+| XLoading | P0 | 已完成 | size 固定 medium 不跟全局；showDescription=false 压过 XProps（例外） |
+| XRadio | P0 | 已完成 | 禁用合并为逻辑或（显式例外） |
+| XRadioBox | P0 | 已完成 | 原生实现，XProps 保留统一契约但当前无透传目标 |
+| XSearchForm | P1 | 已完成 | 依赖 XForm；禁用合并为空值合并（例外） |
+| XSegmented | P0 | 已完成 | 原生实现，XProps 保留统一契约但当前无透传目标 |
+| XText | P0 | 已完成 | 八级字号阶梯；attrs 与 XProps 层叠顺序例外已记录 |
+| XTitle | P0 | 已完成 | info 色仅经 XProps.type 可达（枚举收四值） |
+| XTooltip | P0 | 已完成 | api.md 与源码一致 |
+| XTreeSelect | P0 | 已完成 | v-model；options 结构入契约 |
+| XUpload | P1 | 已完成 | 统一上传端点为 P1 可替换依赖；水印/压缩非 DOM 须降级 |
 
 > 分级为初判，迁移时按实际复杂度复核；P1 组件必须在 spec 中写清「哪些能力核心、哪些可降级」。
 

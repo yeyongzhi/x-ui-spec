@@ -22,6 +22,12 @@
 | XDataTable | NDataTable + 工具栏组合 | 工具栏用 XIcon/XTooltip/XText + NPopover/NCheckbox/NScrollbar；空态 XEmpty、加载 XLoading；默认导出依赖 `xlsx` 库 |
 | XSelect | NSelect + NTooltip | 溢出提示用 NTooltip；外层包 `w-full` div 用于测宽 |
 
+| XRadioBox / XSegmented / XEmpty | 原生元素自绘 | 无底层库组件，仅取主题 CSS 变量；XProps 保留统一契约但当前无透传目标 |
+| XCharts | echarts | 非 naive-ui 组件；option 为引擎配置（库相关内容），容器行为见 spec |
+| XCard | NCard + 根容器包裹 | attrs（含事件）落根容器，底层卡片事件需经 XProps 回调 |
+| XFilePreview / XFilePreviewDialog | 组合实现 | 预览渲染 + 带登录态 Blob 下载；text 扩展名判定两者不一致（待决策统一，见各 spec notes） |
+| XImagePreviewDialog | 原生 img + NTabs 等组合 | 不依赖 XImage；下载走 a 标签（不带登录态） |
+
 ## 2. 枚举映射
 
 - 尺寸枚举与 naive-ui 一致，直传（tiny/small/medium/large）。不支持 tiny 的组件由 naive-ui 自行回落默认尺寸。
@@ -54,7 +60,9 @@
 
 - **单根组件**（如 XButton）：未声明 emits，`@click` 等经 Vue attrs 自动透传到底层组件。
 - **包裹/多根组件**（如 XSelect、XDataTable）：attrs 不落到目标组件，契约外事件经 XProps 以 `onXxx` / `onUpdate:xxx` 形式传入。
-- 判断使用者是否绑定某事件的基准手法：`getCurrentInstance().vnode.props?.onXxx`（XDataTable 用它决定 export 走事件还是默认下载）。
+- 判断使用者是否绑定某事件的基准手法：`getCurrentInstance().vnode.props?.onXxx`（XDataTable 用它决定 export 走事件还是默认下载；XDialog 用同手法决定内置确认/取消按钮是否渲染）。
+- **例外**：XText/XEmpty/XCopyText 等自绘组件中 XProps 显式绑定与 attrs 自动继承并存，attrs 可覆盖 XProps 同名字段，与通用「XProps 最高」不同；精确顺序以各 spec 的 behaviors/notes 为准，生成实现须保持。
+- **关闭拦截不对称**（弹层类）：XDialog 的 onClose 返回 false 仅拦截关闭按钮/底层 close 路径，ESC/遮罩走 update:show 不可阻止；XDrawer 无关闭拦截。生成实现不得自行补齐为全路径拦截。
 
 ## 6. 图标集
 
