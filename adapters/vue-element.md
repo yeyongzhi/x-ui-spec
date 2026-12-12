@@ -7,9 +7,9 @@
 ## 0. 画像元信息
 
 - 框架：Vue 3（`<script setup lang="ts">` + Composition API）+ Pinia + Tailwind CSS（同基准）
-- 组件库：element-plus **≥ 2.14.5**（quarter/quarterrange 类型需 2.14.5；yearrange 需 2.8.0；Select options 数组 prop 需 2.10.5；show-confirm 需 2.11.0；Radio/Checkbox value prop 需 2.6.0）
+- 组件库：element-plus **≥ 2.14.5**（quarter/quarterrange 类型需 2.14.5；yearrange 需 2.8.0；Select options 数组 prop 需 2.10.5；show-confirm 需 2.11.0；Radio/Checkbox value prop 需 2.6.0）；核实基线 2.14.9
 - 图标：沿用 `@lucide/vue`（决策见 §6）；echarts、xlsx、文档渲染器、项目请求层等非库依赖不变
-- 状态：**草案**（未经真实生成验证）
+- 状态：**草案**（§9 六项待核实已于 2026-12-12 全部完成源码级核实并回写；升「可用」以真实生成验证全批通过为前提）
 - 参考来源：element-plus 官方中文文档（button/select/table/date-picker/datetime-picker/dialog/drawer/form/upload/config-provider/theming/dark-mode/image/loading/tooltip/popover/tree-select/cascader/pagination/input/input-number/radio/checkbox/switch/steps/card/text/skeleton/select-v2）+ GitHub dev 分支源码核实（dialog use-dialog、date-picker-panel、time-picker composables/utils、upload-content）；FrontCore 只读对照
 
 ## 1. 底层组件映射
@@ -140,12 +140,12 @@
 | XSelect | 选项溢出 Tooltip、renderOption | 不支持 | 无 renderOption prop→ElOption default 插槽内自实现 DOM 测宽 + ElTooltip；外部自定义渲染经插槽传入时内置提示不生效（**P0，生成前须解决**） |
 | XSelect/XCascader/XTreeSelect | 回调 (value, option[, path/meta]) | 行为差异 | element 单参数，适配层按 value 反查 options/data 补齐；TreeSelect meta 无对应物，降级构造并报告（**P0，生成前须解决**） |
 | XDatePicker | 草稿值/确认提交 | 行为差异 | element 点选即提交（datetime 亦然）、shortcuts 点击立即提交并关闭（源码核实）→适配层缓冲草稿：面板打开期间拦截 update:modelValue 存草稿，确认路径提交、关闭丢弃；有确认类型**不用原生 shortcuts**，自绘预设区（面板外或 popper-class 注入）（**P0，生成前须解决**） |
-| XDatePicker | 非 datetime range 的「清除+确认」操作区 | 不支持 | 源码核实 daterange/monthrange/yearrange/quarterrange 面板无 footer（仅 showTime 类型渲染）→自绘操作区或降级为选完即提交并显式报告；XProps.actions=null→show-footer=false；month/year/quarter/week 单选的确认按钮渲染条件**待核实** |
+| XDatePicker | 非 datetime range 的「清除+确认」操作区 | 不支持 | 源码核实 daterange/monthrange/yearrange/quarterrange 面板无 footer（仅 showTime 类型渲染）→自绘操作区或降级为选完即提交并显式报告；XProps.actions=null→show-footer=false；**已核实（§9-5）：month/year/quarter/week 单选面板 footer（含确认按钮）永不渲染，show-confirm 无效，确认机制完全自绘** |
 | XDatePicker | XProps.show 面板显隐受控 | 不支持 | 无 visible prop→expose handleOpen/handleClose + visible-change 接线 |
 | XDatePicker | quarter/quarterrange 类型 | 版本缺口 | 需 element-plus ≥2.14.5（yearrange ≥2.8.0）；低版本不支持，必须报告 |
 | XDialog | 关闭拦截仅 close 路径 | 行为差异 | before-close 全路径拦截（含 ESC/遮罩）→§5 分流方案（**P0，生成前须解决**）；XProps 开启遮罩关闭时的拦截不对称须报告 |
 | XDrawer | width/height 字符串（'50vw'/'50vh'） | 降级 | size 仅接受 px 数字或百分比字符串→vw/vh 换算为 px 或报告不支持 |
-| XForm | 栅格布局 / trigger 兜底 | 行为差异 | ElRow/ElCol 组合，gap 行间距用 CSS 自实现（gutter 仅横向）；input→trigger:'change'（element 输入即触发 change 校验，精确时机**待核实**）；label left 须配 label-width |
+| XForm | 栅格布局 / trigger 兜底 | 行为差异 | ElRow/ElCol 组合，gap 行间距用 CSS 自实现（gutter 仅横向）；input→trigger:'change'（**已核实（§9-1）：element 由 watch(modelValue) 驱动 validate('change')，值变即校验，与 blur/Enter 的 change 事件解耦**，trigger:'blur' 兜底须适配层实现或显式报告）；label left 须配 label-width |
 | XForm number 字段 | 默认 clearable | 不支持 | ElInputNumber 无 clearable prop→外包清空入口或降级报告（P1 可降级） |
 | XUpload | 统一上传端点 POST /upload | 可替换依赖 | http-request 内接项目请求层（令牌/解包/错误提示）；跨项目生成必须替换端点与封装，水印/压缩 canvas 链路沿用 |
 | XUpload | 校验失败不入库 | 行为差异 | element before-upload 返回 false 时文件**先入列表再 onRemove**（源码核实）→适配层抑制多余 remove 回调与 on-change 双触发，净效果保持契约 |
@@ -163,4 +163,10 @@
 - Vue 3 心智不变：attrs 自动透传、v-model、expose、渲染函数返回 VNode 均同基准；无 slots→children 转换问题。
 - 相对基准的关键行为差异汇总：① 子组件组合式 vs 数据数组 prop（生成手法差异，非能力差异）；② CSS 变量 + html.dark vs themeOverrides + darkTheme（派生色不联动是新库坑）；③ before-close 全路径 vs 仅 close 路径拦截；④ DatePicker 点选即提交 vs 草稿确认；⑤ 单参数回调 vs (value, option) 双参数；⑥ 分页外置 vs 内置；⑦ Upload 钩子为 props 而非事件。
 - 沿用不变的基准设施：callEventHandlers、vnode.props 绑定判断、Pinia 主题 store、html font-size rem 缩放、Lucide 图标、xlsx 导出、canvas 水印/压缩、项目请求层。
-- **待核实清单**（官网/源码未能完全确证，生成前须验证，不得臆造）：① ElInput 触发 change 校验的精确时机（watch modelValue 路径）；② ElInputNumber change 事件参数签名（文档未列，示例仅单参）；③ ElTreeSelect props.disabled 字段重映射（文档仅确认数据项 disabled 同名可用）；④ ElTooltip 关闭过渡动画的方式（transition prop 置空行为未验证）；⑤ month/year/quarter/week 单选面板确认按钮的渲染条件（footerVisible 按视图配对，未逐型核实）；⑥ ElSelect options 数组 prop 在 2.10.5 边界版本的行为一致性。
+- **待核实清单 → 已核实结论**（2026-12-12，element-plus 2.14.9 本地源码逐项核实；官网/源码原疑点与结论对照）：
+  1. **ElInput 触发 change 校验的精确时机**：由 `watch(modelValue)` 回调驱动 `elFormItem.validate('change')`——值一变即校验（含输入过程每一次变更），与 ElInput 自身的 change 事件（blur/Enter 时发）解耦；受 `validate-event` prop 开关。⇒ XForm 接线：element 下 input 类字段「输入即校验」，契约 `trigger:'blur'` 兜底语义须适配层在 XForm 层实现（如暂缓校验）或显式报告行为差异。
+  2. **ElInputNumber change 事件签名**：`(currentValue, oldValue)` 双参数（`emit(CHANGE_EVENT, newVal, oldVal)`，文档未列）；且 setCurrentValue 内直接 `validate('change')`。⇒ 适配层转发契约回调时按 spec 决定是否携带 oldValue。
+  3. **ElTreeSelect props.disabled 重映射**：内部 propsMap 默认 `{ value: 'value'（nodeKey/valueKey 优先）, label: 'label', children: 'children', disabled: 'disabled', isLeaf: 'isLeaf' }`，用户 `props` 对象浅合并覆盖；字段取值支持字符串字段名或函数。⇒ 契约 options 的 disabled 同名，无需适配；重映射路径为 `props: { disabled: '字段名' }`。
+  4. **ElTooltip 关闭过渡动画方式**：content 源码 `props.transition || 'el-fade-in-linear'`——**置空字符串为 falsy，回落默认过渡，无法关闭动画**；无动画须传一个无 CSS 定义的过渡名（生成实现已采用 `x-ui-transition-none`，浏览器实测显隐瞬时、无样式残留）。⇒ 生成实现禁用 `transition=''` 写法。
+  5. **month/year/quarter/week 单选面板确认按钮渲染条件**：panel-date-pick 的 footer 渲染须 `showFooter && footerVisible && footerFilled`，而 `footerVisible` 仅覆盖 showTime 类型（datetime/datetimerange）与复数多选模式（dates/years/months/quarters）且按当前视图配对；week/month/quarter/year **单数 selectionMode 不在任何分支，footer（含确认按钮）永不渲染**，`show-confirm` 对其无效。⇒ XDatePicker 契约「确认提交/关闭丢弃」草稿机制在这些类型必须完全由适配层自绘操作区。
+  6. **ElSelect options 数组 prop 边界行为**：2.14.9 源码确认 `options` Array prop 与 `el-options` 渲染路径稳定存在；2.10.5 边界版本无法离线复测，**生成实现统一走 v-for ElOption 稳态手法**（不依赖 options prop），options prop 仅在锁定 ≥2.14 的项目里经 XProps 使用。
