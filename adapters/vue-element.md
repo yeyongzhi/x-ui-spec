@@ -9,7 +9,7 @@
 - 框架：Vue 3（`<script setup lang="ts">` + Composition API）+ Pinia + Tailwind CSS（同基准）
 - 组件库：element-plus **≥ 2.14.5**（quarter/quarterrange 类型需 2.14.5；yearrange 需 2.8.0；Select options 数组 prop 需 2.10.5；show-confirm 需 2.11.0；Radio/Checkbox value prop 需 2.6.0）；核实基线 2.14.9
 - 图标：沿用 `@lucide/vue`（决策见 §6）；echarts、xlsx、文档渲染器、项目请求层等非库依赖不变
-- 状态：**草案**（§9 六项待核实已于 2026-12-12 全部完成源码级核实并回写；升「可用」以真实生成验证全批通过为前提）
+- 状态：**可用**（2026-12-12 真实生成验证全批通过：31/31 组件、384 契约冒烟用例全绿、浏览器实测通过、覆盖矩阵显式留痕；§9 六项待核实全部完成源码级核实；真实生成中修正画像 2 处、沉淀通用手法 3 条）
 - 参考来源：element-plus 官方中文文档（button/select/table/date-picker/datetime-picker/dialog/drawer/form/upload/config-provider/theming/dark-mode/image/loading/tooltip/popover/tree-select/cascader/pagination/input/input-number/radio/checkbox/switch/steps/card/text/skeleton/select-v2）+ GitHub dev 分支源码核实（dialog use-dialog、date-picker-panel、time-picker composables/utils、upload-content）；FrontCore 只读对照
 
 ## 1. 底层组件映射
@@ -172,3 +172,5 @@
   4. **ElTooltip 关闭过渡动画方式**：content 源码 `props.transition || 'el-fade-in-linear'`——**置空字符串为 falsy，回落默认过渡，无法关闭动画**；无动画须传一个无 CSS 定义的过渡名（生成实现已采用 `x-ui-transition-none`，浏览器实测显隐瞬时、无样式残留）。⇒ 生成实现禁用 `transition=''` 写法。
   5. **month/year/quarter/week 单选面板确认按钮渲染条件**：panel-date-pick 的 footer 渲染须 `showFooter && footerVisible && footerFilled`，而 `footerVisible` 仅覆盖 showTime 类型（datetime/datetimerange）与复数多选模式（dates/years/months/quarters）且按当前视图配对；week/month/quarter/year **单数 selectionMode 不在任何分支，footer（含确认按钮）永不渲染**，`show-confirm` 对其无效。⇒ XDatePicker 契约「确认提交/关闭丢弃」草稿机制在这些类型必须完全由适配层自绘操作区。
   6. **ElSelect options 数组 prop 边界行为**：2.14.9 源码确认 `options` Array prop 与 `el-options` 渲染路径稳定存在；2.10.5 边界版本无法离线复测，**生成实现统一走 v-for ElOption 稳态手法**（不依赖 options prop），options prop 仅在锁定 ≥2.14 的项目里经 XProps 使用。
+  7. **ElCard footer 插槽**（真实生成补充核实）：2.14.9 源码确认 `#footer` 插槽存在（≥2.4.3），XCard footer 直接可用。
+  8. **ElImage jsdom 限制**（真实生成补充）：jsdom 中 `new Image()` 永不触发 load → 永不渲染内部 `<img>`，涉及图片加载态的断言只能在浏览器验证；测试宜降为 props 级断言。
