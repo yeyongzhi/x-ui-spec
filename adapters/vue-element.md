@@ -83,6 +83,7 @@
 - **XDatePicker 面板显隐**：无 visible/open prop，经 expose `handleOpen/handleClose`（≥2.2.16）+ `visible-change` 事件接线 XProps.show 受控。
 - ElPagination：`v-model:current-page` / `v-model:page-size`；`current-change/size-change` 官方已标注废弃，生成实现用 `update:current-page/update:page-size`。
 - XDialog `before-close` 为 `(done) => void` 形态（调 done 才关闭），与契约 onClose 返回 false 拦截的转换见 §5。
+- **弹层类关闭管线通用手法（真实生成沉淀）**：element 弹层的 `update:modelValue(false)` 在过渡 afterLeave 才发出（jsdom 中过渡不完成，测试监听不到）→ 实现应**自监听 ESC/同步直发 `update:show`**，并对底层回发的 `update:model-value` 做去重（相同值忽略），避免双发与测试盲区。
 
 ## 4. 尺寸与主题对接
 
@@ -124,6 +125,7 @@
 - 空值单元格 `-`：element 默认渲染空，经统一 formatter/插槽兜底实现（0/false/空串保持原值，规则见 spec）。
 - XProps 中 naive 专有字段（`scrollX`、`flexHeight`、`remote`、`renderOption`、`defaultUpload`、`customRequest`、`fileList` 等）**不自动转换**：XProps 内容跟随目标库（契约边界）；但契约数据结构的适配对应物必须接线——customRequest→`http-request`、defaultUpload=false→`auto-upload=false`、fileList→`file-list`、show→modelValue。无法对应的字段忽略并报告（§8）。
 - 动态插槽透传同基准，插槽名集合跟随 element（如 ElUpload trigger/tip/file、ElCascader default `{ node, data }`）。
+- **外壳组件复用语义组件时的接线规则（真实生成沉淀）**：语义 prop（如 XDialog 的 `size`/`contentScroll`/`showFooter`）对 element 是**惰性属性而非库 prop**，经 XProps 透传不会生效——外壳固定语义组件的值必须走语义 prop 接线（组件内部绑定），不能指望经 XProps 落到底层。
 - XForm reset() 沿用组件内深快照实现（不依赖 ElForm resetFields 的初始值机制），validate/restoreValidation 经 ElForm `validate()`（返回 Promise）/`clearValidate()` 接线。
 
 ## 8. 已知能力缺口
@@ -144,7 +146,7 @@
 | XDatePicker | XProps.show 面板显隐受控 | 不支持 | 无 visible prop→expose handleOpen/handleClose + visible-change 接线 |
 | XDatePicker | quarter/quarterrange 类型 | 版本缺口 | 需 element-plus ≥2.14.5（yearrange ≥2.8.0）；低版本不支持，必须报告 |
 | XDialog | 关闭拦截仅 close 路径 | 行为差异 | before-close 全路径拦截（含 ESC/遮罩）→§5 分流方案（**P0，生成前须解决**）；XProps 开启遮罩关闭时的拦截不对称须报告 |
-| XDrawer | width/height 字符串（'50vw'/'50vh'） | 降级 | size 仅接受 px 数字或百分比字符串→vw/vh 换算为 px 或报告不支持 |
+| XDrawer | width/height 字符串（'50vw'/'50vh'） | 已核实无需降级 | ~~size 仅接受 px 数字或百分比字符串~~ **修正（2026-12-12，element-plus 2.14.9 源码）：size 直接作为 style 值原样生效，'50vw'/'50vh' 可直传**（仅 resizable 模式才解析为数字） |
 | XForm | 栅格布局 / trigger 兜底 | 行为差异 | ElRow/ElCol 组合，gap 行间距用 CSS 自实现（gutter 仅横向）；input→trigger:'change'（**已核实（§9-1）：element 由 watch(modelValue) 驱动 validate('change')，值变即校验，与 blur/Enter 的 change 事件解耦**，trigger:'blur' 兜底须适配层实现或显式报告）；label left 须配 label-width |
 | XForm number 字段 | 默认 clearable | 不支持 | ElInputNumber 无 clearable prop→外包清空入口或降级报告（P1 可降级） |
 | XUpload | 统一上传端点 POST /upload | 可替换依赖 | http-request 内接项目请求层（令牌/解包/错误提示）；跨项目生成必须替换端点与封装，水印/压缩 canvas 链路沿用 |
