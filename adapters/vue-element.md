@@ -74,6 +74,7 @@
 
 ## 3. 双向绑定约定
 
+- **写法推荐（conventions/xprops.md「双向绑定写法推荐」）：Vue 组合新代码一律 `v-model`**；XProps.value/onChange 旧写法通道仅限存量迁移，demo 与示例必须以 v-model 为主用例。
 - 契约 `model: true` → `modelValue` + `update:modelValue`，与 element v-model 一致；**弹层类改名接线**：XDialog/XDrawer/XFilePreviewDialog/XImagePreviewDialog 的 `show` → 内部 `:model-value="show"`，底层 `update:model-value` 转发为 `update:show`。
 - 值优先级例外（`modelValue` ＞ `XProps.value` 等）以各 spec behaviors 为准；element 无独立 `value` prop，XProps.value 回退须由适配层并入 modelValue 计算。
 - **回调签名差异（核心）**：element 的 change/update:modelValue 多为单参数 `(value)`，naive 为 `(value, option[, path/meta])`。适配层须按 value 从 options/data 反查补齐 option（多选为数组）、path（Cascader 可查 options 树或 getCheckedNodes）、meta（TreeSelect 操作元信息无对应，降级为可构造的节点信息并报告），再完整转发原回调。

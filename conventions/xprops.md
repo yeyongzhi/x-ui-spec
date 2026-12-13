@@ -39,6 +39,14 @@ XProps.xxx ＞ 语义 prop ＞ 组件内置默认值 / 全局默认
 - **Vue**：未声明为 emits 的原生事件经 attrs 自动透传（`v-on` 直接可用）；或按组件设计通过 `XProps` 以 `onXxx` 形式传入。每个组件的实际方式以参考实现为准，写入画像。
 - **React**：无 attrs 自动透传机制，需要显式处理（展开到目标组件或转换为回调 prop），规则写在 react 画像中。
 
+## 双向绑定写法推荐（Vue 组合，2026-12-12 定）
+
+- **新代码一律使用 `v-model`**（`modelValue` / `update:modelValue`）。
+- XProps 中的 `value` / `onChange` / `'onUpdate:modelValue'` 是**存量迁移兼容通道**（旧调用处不改写法原样接入），**仅用于迁移期，不得在新代码中使用**；类型层面允许它存在是为了兼容，不是第二种推荐写法。
+- 两种写法同时传入时契约保证 `modelValue` 优先（各组件 spec 验收用例覆盖此行为）。
+- 本推荐不适用于 React 组合（无 v-model 概念，`value`/`onChange` 即标准受控写法，写法规则由 react 画像定义）。
+- 生成 Skill 产出的 demo 与示例代码必须以 `v-model` 为主用例；旧写法仅允许出现在标注「迁移兼容/旧写法」的验收用例中。
+
 ## 迁移注记（仅历史记录，不属于契约）
 
 现有 FrontCore 实现使用 `NProps`。`NProps` → `XProps` 属不兼容变更，存量改造（deprecated 别名过渡或 0.x 直接改）是独立决策，不在本仓库建设范围内。

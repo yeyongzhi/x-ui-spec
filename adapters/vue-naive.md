@@ -37,6 +37,7 @@
 
 ## 3. 双向绑定约定
 
+- **写法推荐（conventions/xprops.md「双向绑定写法推荐」）：Vue 组合新代码一律 `v-model`**；XProps.value/onChange 旧写法通道仅限存量迁移，demo 与示例必须以 v-model 为主用例。
 - 契约 `model: true` → `modelValue` prop + `emit('update:modelValue')`，使用者 `v-model`。
 - 通用接线模式：合并 XProps 时分离底层值字段与更新回调，避免与 v-model 冲突；拦截底层更新事件先 emit 契约事件、再调用用户回调。具体字段的优先级例外见各组件 spec.json 的 behaviors。
 - naive-ui 更新回调支持**函数数组**；共享工具 `callEventHandlers`（`src/components/ui/events.ts`）逐个调用、保留原始参数、任一返回 false 视为拒绝。
